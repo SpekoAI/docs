@@ -1,23 +1,98 @@
 ---
-title: Build with Speko
-description: Add speech and language models to your app with the Speko Router, or build a voice agent that answers in the browser or on the phone.
+title: Get started with Speko
+sidebarTitle: Overview
+description: Use the Speko Router for speech and language models, or build a voice agent and talk to it in your browser or over the phone.
+full: true
 ---
 
-import { buttonVariants } from 'fumadocs-ui/components/ui/button';
-import { ArrowRight, AudioLines, BookOpen, ChartNoAxesCombined, MessagesSquare, Mic, PhoneOutgoing } from 'lucide-react';
+import { Activity, AudioLines, BookOpen, CodeXml, FlaskConical, Headphones, MessageSquareText, Mic, Phone, Route, Terminal, Webhook } from 'lucide-react';
+import { Guide } from '@/components/guide';
 
-<HomeIntro>
-  <a href="/router" className={buttonVariants({ variant: 'primary', className: 'min-h-11 gap-2 px-4' })}>
-    Router quickstart <ArrowRight className="size-4" aria-hidden />
-  </a>
-  <a href="/quickstart" className={buttonVariants({ variant: 'outline', className: 'min-h-11 bg-fd-background px-4' })}>
-    Create a voice agent
-  </a>
-</HomeIntro>
+<div className="overview-lead">
 
-<RequestExample>
+Use the [**Speko Router**](/router) for speech and language models, or [**build a voice agent**](/quickstart) that people can talk to in your app or over the phone.
 
-<h2 id="make-a-request" className="mb-4 text-lg font-semibold tracking-tight">Make a request</h2>
+</div>
+
+<div className="guide-columns" id="what-are-you-building">
+<section>
+
+## Speko Router
+
+Use one API key for speech and language models.
+
+<Guide icon={Route}>
+
+[Router quickstart](/router)
+
+Generate a WAV file, transcribe it and find both requests in your workspace.
+
+</Guide>
+
+<Guide icon={AudioLines}>
+
+[Transcribe audio](/router/transcription)
+
+Upload a recording or turn live microphone audio into captions.
+
+</Guide>
+
+<Guide icon={Activity}>
+
+[Router usage](/router/usage)
+
+Trace a request by ID to see its model, latency, usage and cost.
+
+</Guide>
+
+</section>
+
+<section>
+
+## Voice agents
+
+Give an agent a job, test it and connect it to your callers.
+
+<Guide icon={Headphones}>
+
+[Make your first call](/quickstart)
+
+Create an agent in the dashboard and try a conversation in your browser.
+
+</Guide>
+
+<Guide icon={BookOpen}>
+
+[Add a knowledge base](/agents/knowledge)
+
+Give your agent a document and check which passages it used to answer.
+
+</Guide>
+
+<Guide icon={Mic}>
+
+[Embed a voice agent](/calls/browser)
+
+Add a call button, microphone access and live captions to your app.
+
+</Guide>
+
+</section>
+
+</div>
+
+<section className="request-example">
+<div>
+
+## Make a request
+
+Use a server-side key to list speech models or confirm which workspace you’re connected to.
+
+[Set up an API key](/quickstart/api-keys)
+
+</div>
+
+<div className="request-code">
 
 ```bash tab="Router API"
 curl --get 'https://router.speko.dev/v1/models' \
@@ -30,30 +105,59 @@ curl 'https://api.speko.com/v1/organization' \
   -H "Authorization: Bearer $SPEKO_API_KEY"
 ```
 
-<a href="/quickstart/api-keys" className="mt-4 inline-flex items-center gap-1.5 text-sm text-fd-primary hover:underline">
-  Set up an API key <ArrowRight className="size-3.5" aria-hidden />
-</a>
+</div>
 
-</RequestExample>
+</section>
 
-<GuideDirectory>
+## Developer guides
 
-## What are you building?
+<div className="guide-columns reference-guides">
+<Guide icon={MessageSquareText}>
 
-<Cards className="grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-  <Card icon={<AudioLines />} title="Transcribe audio" href="/router/transcription">Turn a recording into a transcript or add live captions to a microphone stream.</Card>
-  <Card icon={<MessagesSquare />} title="Generate text" href="/router/language-models">Stream a model’s reply, extract structured data or use a tool.</Card>
-  <Card icon={<Mic />} title="Embed a voice agent" href="/calls/browser">Give people a call button and live captions in your web app.</Card>
-  <Card icon={<PhoneOutgoing />} title="Place a phone call" href="/quickstart/first-api-call">Create an agent, dial your test phone and retrieve its report.</Card>
-  <Card icon={<BookOpen />} title="Add a knowledge base" href="/agents/knowledge">Upload a document and see which passages the agent used to answer.</Card>
-  <Card icon={<ChartNoAxesCombined />} title="Inspect Router usage" href="/router/usage">Find the model, latency and usage for an individual request.</Card>
-</Cards>
+[Generate text](/router/language-models)
 
-<nav aria-label="More developer guides" className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-fd-primary [&_a:hover]:underline">
-  <a href="/sdk">Server SDKs</a>
-  <a href="/agents/testing">Test an agent</a>
-  <a href="/webhooks">Receive webhooks</a>
-  <a href="/llms.txt">Markdown index</a>
-</nav>
+Stream a reply, request structured output or call a tool.
 
-</GuideDirectory>
+</Guide>
+
+<Guide icon={Phone}>
+
+[Place a phone call](/quickstart/first-api-call)
+
+Dial your test phone from your server and retrieve the call report.
+
+</Guide>
+
+<Guide icon={CodeXml}>
+
+[Server SDKs](/sdk)
+
+Connect a TypeScript or Python service to your workspace.
+
+</Guide>
+
+<Guide icon={Webhook}>
+
+[Receive webhooks](/webhooks)
+
+Subscribe to call and SMS events and verify incoming deliveries.
+
+</Guide>
+
+<Guide icon={FlaskConical}>
+
+[Test an agent](/agents/testing)
+
+Run a caller scenario against a draft before publishing it.
+
+</Guide>
+
+<Guide icon={Terminal}>
+
+[Use the CLI](/quickstart/cli)
+
+Sign in from the terminal, find an agent and troubleshoot a request.
+
+</Guide>
+
+</div>

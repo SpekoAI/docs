@@ -1,5 +1,6 @@
 {
   "title": "Voice agents",
+  "icon": "Headphones",
   "defaultOpen": false,
-  "pages": ["index", "voices", "knowledge", "tools", "workflows", "testing"]
+  "pages": ["voices", "knowledge", "tools", "workflows", "testing"]
 }
