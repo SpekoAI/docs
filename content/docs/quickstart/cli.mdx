@@ -1,0 +1,26 @@
+---
+title: Use the command line
+description: Sign in from a terminal, find an agent and check why a request failed.
+---
+
+Install the Speko CLI and set the API and dashboard origins for your workspace. Use your regional addresses if they differ from the ones below.
+
+```bash
+pnpm add --global @spekoai/cli
+export SPEKO_API_URL=https://api.speko.com
+export SPEKO_DASHBOARD_URL=https://platform.speko.com
+speko-cli login
+```
+
+Open the URL the command prints and confirm the displayed code in the browser. When the terminal finishes signing in, check the identity and list the workspace’s agents.
+
+```bash
+speko-cli whoami
+speko-cli agents list-agents
+```
+
+Use `speko-cli agents --help` to list the available agent commands. For an error such as `INSUFFICIENT_CREDITS`, run `speko-cli explain INSUFFICIENT_CREDITS`. `speko-cli doctor` checks the current account’s ability to make calls.
+
+## Sign out a terminal
+
+`speko-cli logout` removes the saved credential on that device. To revoke a device’s access at the account as well, open **Settings → CLI devices** or use `speko-cli auth list` and `speko-cli auth revoke` with its device ID. [Open CLI devices](https://platform.speko.com/settings/cli-devices).

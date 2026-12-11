@@ -1,0 +1,57 @@
+---
+title: Speech and model requests
+description: Discover available models, transcribe audio and generate speech directly from your server.
+---
+
+You can use Speko Router when your app needs a transcript, an audio clip or a model response without starting an agent call. Set `SPEKO_ROUTER_URL` to the Router origin from your Gateway integration setup, without `/v1` or a trailing slash. Use a server-side workspace key authorized for execution. [Open Gateway Quickstart](https://platform.speko.com/gateway/integrate).
+
+## Find a model
+
+```bash
+curl --fail-with-body "$SPEKO_ROUTER_URL/v1/models?language=en" \
+  -H "Authorization: Bearer $SPEKO_API_KEY"
+```
+
+Look in `models` for the operation, language and capabilities you need. Automatic routing lets Speko select an eligible model. Use the returned provider and model identifiers when choosing a specific one.
+
+## Transcribe an audio file
+
+Use a WAV file containing spoken audio. Send the JSON options as the `request` part and the audio bytes as the `audio` part, in that order. Generate a fresh idempotency key for each intended operation and keep it for retries.
+
+```bash
+export TRANSCRIPTION_ID=$(uuidgen)
+```
+
+```bash
+curl --fail-with-body "$SPEKO_ROUTER_URL/v1/stt/transcriptions" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" \
+  -H "Idempotency-Key: $TRANSCRIPTION_ID" \
+  -F 'request={"language":"en","routing":{"mode":"auto"}};type=application/json' \
+  -F 'audio=@sample.wav;type=application/octet-stream'
+```
+
+The JSON response includes `text`, the selected `route` and `usage`.
+
+## Generate speech
+
+This request saves mono, 24 kHz signed 16-bit little-endian PCM. Give your audio player those format settings for playback.
+
+```bash
+export SPEECH_ID=$(uuidgen)
+```
+
+```bash
+curl --fail "$SPEKO_ROUTER_URL/v1/tts/speech" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" \
+  -H "Idempotency-Key: $SPEECH_ID" \
+  --json '{"input":"Your book is ready for pickup.","language":"en",
+           "routing":{"mode":"auto"},
+           "audio":{"encoding":"pcm_s16le","sample_rate_hz":24000,"channels":1}}' \
+  --output pickup.pcm
+```
+
+## Generate a text response
+
+For a client that speaks OpenAI Chat Completions, send `model` and `messages` to `POST /v1/chat/completions`. Set `model` to `auto` to let Speko choose. Read the assistant’s text from `choices[0].message.content`. The native response endpoint is `POST /v1/llm/responses`.
+
+If a retry reports `request_already_started`, use the original request ID when investigating it. Starting a new operation may incur another charge. For supported options and streaming event formats, retrieve `/openapi.json` and `/asyncapi.json` on your Router origin.

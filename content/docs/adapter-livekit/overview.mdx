@@ -1,0 +1,27 @@
+---
+title: Use Speko with LiveKit Agents
+description: Connect a Python LiveKit agent you already run to Speko for transcription, model responses and speech.
+---
+
+If your application owns the LiveKit room and runs its own agent, Speko Gateway supplies voice components for that agent. If Speko hosts your agent and you only need a call button, follow the [browser integration](/calls/browser).
+
+## Set up your agent environment
+
+In **Gateway → Quickstart**, select the LiveKit integration. Follow the environment and container steps for your agent project. They install the `speko_gateway` Python package with the Gateway and configure the local connection. Set `SPEKO_API_KEY` and the local authentication token in your agent environment. [Open the integration instructions](https://platform.speko.com/gateway/integrate).
+
+## Configure the voice session
+
+In the existing LiveKit agent entry point, pass the Speko components into `AgentSession`. Keep your agent’s own instructions, room connection and session startup code.
+
+```python
+from livekit.agents import AgentSession
+from speko_gateway.livekit import LLM, STT, TTS
+
+session = AgentSession(
+    stt=STT(),
+    llm=LLM(),
+    tts=TTS(),
+)
+```
+
+Connect a test participant and say a short sentence. Listen for the spoken response, then open **Gateway → Activity** to find the requests. If the first turn fails, check that the Gateway is running with the credentials configured for this agent and that the required models are available. [Gateway source and integration examples](https://github.com/SpekoAI/gateway).

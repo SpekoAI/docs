@@ -1,0 +1,48 @@
+---
+title: API keys and authentication
+description: Authenticate a server request and confirm which workspace the key belongs to.
+---
+
+## Create a key
+
+Sign in to the workspace your application should use. Open **API keys**, select **Create API key**, enter a name such as `booking-service` and choose **Create**. Copy the full `sk_speko_` value while the dialog is open. [Open API keys](https://platform.speko.com/agents/keys).
+
+Store the value in your server’s secret manager as `SPEKO_API_KEY`. For a local Bash session, this reads the value without echoing it or putting it in shell history.
+
+```bash
+read -rsp 'Speko API key: ' SPEKO_API_KEY && echo
+export SPEKO_API_KEY
+export SPEKO_BASE_URL=https://api.speko.com
+```
+
+`SPEKO_BASE_URL` is the platform API origin, without `/v1`. If your workspace uses a regional API address, use that origin throughout these guides.
+
+## Check the workspace
+
+Send the key in the `Authorization` header from your server. This read-only request is also a quick check after rotating a key.
+
+```bash
+curl --fail-with-body "$SPEKO_BASE_URL/v1/organization" \
+  -H "Authorization: Bearer $SPEKO_API_KEY"
+```
+
+A `200` response includes the workspace’s `id` and `name`. Check both before creating resources. A `401` usually means the key is missing, invalid or revoked. For a `403`, check the key’s scopes and whether the operation requires a signed-in workspace member.
+
+## Choose scopes
+
+Keys created in the Agents dashboard have read, write and execute access. When creating a scoped key through the API, request the permissions the application needs. For example, a service that displays calls can use `speko:read`. A service that starts calls and reads the results needs `speko:execute` and `speko:read`.
+
+| Scope | Typical use |
+| --- | --- |
+| `speko:read` | Read agents, sessions and transcripts |
+| `speko:write` | Create agents and change their configuration |
+| `speko:execute` | Start sessions, place calls and send messages |
+| `speko:billing` | Access billing actions and detailed usage |
+| `speko:credentials` | Manage supported credential operations |
+| `speko:compliance` | Submit business verification and compliance information |
+
+A signed-in user creates and revokes workspace API keys. Owner or admin permission is required to grant the compliance scope. For a browser integration, exchange the server key for [short-lived session credentials](/calls/browser).
+
+## Replace a key
+
+Create a replacement, update the service that uses it and run the workspace check above. Revoke the old key in **API keys** once the service is using the replacement.

@@ -1,0 +1,18 @@
+---
+title: Choose a voice
+description: Find a voice for the agent’s language and hear how it handles your own greeting.
+---
+
+Open **Voices → Library** and start with the language your callers speak. Use accent, pace and provider filters to narrow the results. **Your voices** shows voices created for this workspace. [Open Voices](https://platform.speko.com/agents/voices).
+
+## Compare voices on the same line
+
+Try a short phrase your callers will actually hear, such as “We’ll keep order forty-two until Saturday at two.” Listen for clarity on the order number, the time and the name of your business. A sample with those details can reveal a pronunciation problem that a generic greeting misses.
+
+Open the agent’s voice settings and select the voice that worked best. The picker offers voices compatible with the chosen speech model. Save the draft and test the greeting in a browser call before deploying it. [Test the draft](/quickstart#try-a-change).
+
+## Look up voices by API
+
+`GET /v1/voices` lists providers and voices available to the workspace. `POST /v1/voices/preview` accepts `provider`, `voice`, `language` and `text` and needs `speko:execute`. Use the provider and voice ID from the catalog and keep the preview line to 300 characters or fewer. The preview returns audio.
+
+If you switch speech models later, check that your chosen voice is still available and preview it again. To generate audio for your own application, use the [speech API](/router#generate-speech).

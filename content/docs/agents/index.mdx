@@ -1,0 +1,49 @@
+---
+title: Configure and publish an agent
+description: Create an agent by API, test a draft and publish a version you can return to later.
+---
+
+An agent has a stable ID. Your app can keep using that ID as you change the instructions, greeting, voice and tools. Set up a [server API key](/quickstart/api-keys) with `speko:write` for the examples below.
+
+## Create an agent
+
+Send a name, a system prompt and an intent with the starting language. `firstMessage` controls what the caller hears first. You can choose a voice in the dashboard or let Speko select the initial voice settings.
+
+```bash
+curl --fail-with-body "$SPEKO_BASE_URL/v1/agents" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "Harbor Books",
+    "systemPrompt": "Help callers arrange a Saturday pickup between 10 am and 2 pm. Offer to take a message for questions about individual orders.",
+    "firstMessage": "Thanks for calling Harbor Books. How can I help?",
+    "intent": {"language": "en"}
+  }'
+```
+
+The `201` response contains the agent’s `id`. Set `AGENT_ID` to that value. Use `GET /v1/agents` to find it again. For phone calls, `inboundFirstMessage` and `outboundFirstMessage` let you write a different opening for each direction. An explicitly empty greeting lets the caller speak first.
+
+## Save and test a draft
+
+Use the draft endpoint to try a change while calls continue using the published version. This example changes the greeting.
+
+```bash
+curl --fail-with-body -X PUT "$SPEKO_BASE_URL/v1/agents/$AGENT_ID/draft" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"firstMessage":"Hello from Harbor Books. Are you calling about a pickup?"}'
+```
+
+Open the agent in the dashboard and test the draft in your browser. You can also start a browser session with the agent’s `agentId` and `useDraft: true`. Read the draft with `GET /v1/agents/{id}/draft`. `DELETE` on the same path discards it. A direct `PATCH /v1/agents/{id}` changes the live agent, so use the draft flow when you want to test first.
+
+## Publish or roll back
+
+After testing, choose **Deploy** or publish the saved draft with an empty JSON object.
+
+```bash
+curl --fail-with-body "$SPEKO_BASE_URL/v1/agents/$AGENT_ID/deploy" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" \
+  -H 'Content-Type: application/json' -d '{}'
+```
+
+If your workspace requires passing checks, run them against the draft you intend to publish. Open **Versions** to review the history. To restore a previous version by API, send its number as `target_version_number` to `POST /v1/agents/{id}/rollback`. The restored settings become a new version. [Test an agent](/agents/testing).

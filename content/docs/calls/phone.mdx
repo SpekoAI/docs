@@ -1,0 +1,42 @@
+---
+title: Make and receive phone calls
+description: Connect a number to an agent, dial a test phone and retrieve the result.
+---
+
+## Receive calls on a number
+
+Open **Phone Numbers** in the workspace. If you need a Speko number, complete any requested business verification, search the available numbers and review the price before confirming the purchase. Wait for the order to complete. Open the number, assign your published agent and choose a direction that allows inbound calls. Call the number yourself and check that you hear the expected greeting. [Open Phone Numbers](https://platform.speko.com/agents/phone-numbers).
+
+A verified caller ID lets you present a number you already control on an outbound call. To receive calls on an existing business number, use a supported phone integration and route that number to the agent.
+
+## Place an outbound call
+
+Use a key with `speko:execute`, an agent ID, an eligible caller ID and a destination that has agreed to receive your test call. Enter both phone numbers in E.164 format, including `+` and the country code. You can check workspace calling availability first with `GET /v1/phone-numbers/outbound-readiness` and a `speko:read` key.
+
+Set `FROM_NUMBER` to your outbound number and `TO_NUMBER` to your test phone. Generate one idempotency key per intended call. These commands use `jq` and `uuidgen`.
+
+```bash
+export CALL_REQUEST_ID=$(uuidgen)
+```
+
+```bash
+jq -n --arg agent "$AGENT_ID" --arg from "$FROM_NUMBER" --arg to "$TO_NUMBER" \
+  '{agentId: $agent, from: $from, to: $to, maxDurationSeconds: 120}' |
+  curl --fail-with-body "$SPEKO_BASE_URL/v1/sessions/phone" \
+    -H "Authorization: Bearer $SPEKO_API_KEY" \
+    -H "Idempotency-Key: $CALL_REQUEST_ID" --json @-
+```
+
+A new call returns `201` with a `callId`, `sessionId` and initial `status`.
+
+### Reuse the idempotency key on retries
+
+If the connection drops before you receive a response, repeat the same request with the same key. A replay returns the existing call with `200`. Changing the body while reusing the key returns `409`.
+
+## Follow the call
+
+- Use `GET /v1/calls/{callId}` to read the call and its legs. An accepted dial can still end busy or unanswered.
+- Use `GET /v1/sessions/{sessionId}/transcript` to read the conversation when transcript storage is enabled.
+- Subscribe to `call.report` to receive the result in your app when it is ready. [Set up webhooks](/webhooks).
+
+For a list of recipients, open **Call lists** to schedule and track calls together. Set a calling window, concurrency and retry policy before starting the list.

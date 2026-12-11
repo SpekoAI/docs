@@ -1,0 +1,24 @@
+---
+title: Test an agent
+description: Turn a caller’s goal into a repeatable test and compare the result before you deploy.
+---
+
+A browser test lets you hear the greeting, pacing and pronunciation yourself. A scenario lets you check the same behavior whenever you change the agent.
+
+## Write a scenario
+
+Open **Scenarios**, create a scenario and attach it to your agent. Specify what the caller wants, how they should ask and what a passing conversation looks like. [Open Scenarios](https://platform.speko.com/agents/scenarios).
+
+| Part | Example |
+| --- | --- |
+| Caller goal | Find out whether a reserved book will still be available next week. |
+| Caller prompt | Ask how long the shop holds a pickup. If asked, say you reserved it today. |
+| Success criteria | The agent says seven days and asks the caller to bring the order number. |
+
+Use a voice test for interruptions, pronunciation or turn-taking. Use a text test when the check concerns only the words exchanged and the scenario supports text. If a scenario exercises a tool with side effects, choose the test response in the [tool settings](/agents/tools).
+
+## Run and review
+
+In **Evals**, select the agent and the version or draft you want to test. Start the run, then open the case result. Read the failed criterion alongside the conversation. If the agent guessed an answer, inspect the knowledge search and tool result before rewriting the prompt.
+
+Run the scenario again after changing the draft. If deployment requires passing checks, use the current draft for the final run. After publication, **Monitoring** and **Sessions** let you review what happened on real calls. [Publish a draft](/agents).

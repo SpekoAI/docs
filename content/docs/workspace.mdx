@@ -1,0 +1,16 @@
+---
+title: Workspace and team access
+description: Invite teammates and keep people, applications and usage associated with the right workspace.
+---
+
+A workspace owns its agents, phone numbers, API keys and billing. When you belong to more than one, use the dashboard’s workspace switcher before creating an agent, buying a number or adding credit. A server integration can confirm its workspace with `GET /v1/organization`. [Check an API key](/quickstart/api-keys#check-the-workspace).
+
+## Invite a teammate
+
+Open **Settings → Members** as an owner or admin. Enter the teammate’s email address, choose the role they need and send the invitation. They can accept it with the invited email address. Return to **Members** to review the roster and pending invitations. [Open Members](https://platform.speko.com/settings/team).
+
+Keep owner and admin roles for people who manage the workspace. Members can work on agents. For an automated service, create a separate named API key so you can rotate that service’s credential independently of a teammate’s sign-in.
+
+## Manage access over time
+
+Review the member list when someone changes roles or leaves. Review service keys separately and revoke a key when its application is retired. A connected CLI device can be revoked from its owner’s **CLI devices** settings. [Manage devices](/quickstart/cli#sign-out-a-terminal).

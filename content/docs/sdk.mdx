@@ -1,0 +1,52 @@
+---
+title: TypeScript and Python SDKs
+description: Read your workspace’s agents with the official server SDKs.
+---
+
+Use a server SDK for platform operations such as configuring agents, managing phone numbers or reading sessions. Set `SPEKO_API_KEY` and `SPEKO_BASE_URL` first. Both examples below make the same read-only request. An empty list is a successful response for a workspace with no agents. [Set up authentication](/quickstart/api-keys).
+
+## TypeScript
+
+```bash
+pnpm add @spekoai/sdk
+```
+
+```ts
+import { Speko } from '@spekoai/sdk';
+
+const apiKey = process.env.SPEKO_API_KEY;
+if (!apiKey) throw new Error('Set SPEKO_API_KEY');
+
+const speko = new Speko({
+  apiKey,
+  baseUrl: process.env.SPEKO_BASE_URL ?? 'https://api.speko.com',
+});
+
+for (const agent of await speko.agents.list()) {
+  console.log(agent.id, agent.name);
+}
+```
+
+## Python
+
+Install the package into your application’s Python environment.
+
+```bash
+python -m pip install spekoai
+```
+
+```python
+import os
+from spekoai import Speko
+
+with Speko(
+    api_key=os.environ["SPEKO_API_KEY"],
+    base_url=os.environ.get("SPEKO_BASE_URL", "https://api.speko.com"),
+) as speko:
+    for agent in speko.agents.list():
+        print(agent.id, agent.name)
+```
+
+Use `speko.agents.get(id)` to read the full configuration of one agent. The Python package also provides `AsyncSpeko` for asynchronous applications. [TypeScript SDK](https://github.com/SpekoAI/typescript-sdk) · [Python SDK](https://github.com/SpekoAI/python-sdk).
+
+To capture a microphone in a web app, use the [browser client](/calls/browser). For standalone speech and model requests, use the [Router API](/router).

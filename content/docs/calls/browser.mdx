@@ -1,0 +1,67 @@
+---
+title: Add voice to a web app
+description: Start a session on your server and use its short-lived credentials to connect the caller’s microphone.
+---
+
+This example connects a browser to a published **cascade** voice agent. You need the agent ID, a server key with `speko:execute` and a page served over HTTPS or localhost so the browser can request microphone access.
+
+## Create the session on your server
+
+Have your app handle `POST /api/voice-session` after checking that the signed-in user may call this agent. The following server function uses the agent assigned by your application. Configure `SPEKO_BASE_URL`, `SPEKO_API_KEY` and `AGENT_ID` on the server.
+
+```ts title="create-voice-session.ts"
+export async function createVoiceSession(): Promise<Response> {
+  const response = await fetch(`${process.env.SPEKO_BASE_URL}/v1/sessions`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.SPEKO_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      agentId: process.env.AGENT_ID,
+      mode: 'cascade',
+      maxDurationSeconds: 300,
+    }),
+  });
+
+  if (!response.ok) {
+    return Response.json({ error: 'Could not start the call' }, { status: response.status });
+  }
+
+  const { sessionId, transport, transportToken, transportUrl } = await response.json();
+  return Response.json(
+    { sessionId, transport, transportToken, transportUrl },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
+}
+```
+
+Return this response from your authorized handler. `sessionId` identifies the conversation in **Sessions**. The browser gets credentials for this one session. Set `maxDurationSeconds` to the longest call your app should allow.
+
+## Connect from a button click
+
+Install the browser client in your web app.
+
+```bash
+pnpm add @spekoai/client
+```
+
+Call `startCall()` when the user presses **Talk**, so the microphone permission prompt follows their action. Keep the returned conversation for your **Hang up** button.
+
+```ts title="voice.ts"
+import { VoiceConversation } from '@spekoai/client';
+
+export async function startCall() {
+  const response = await fetch('/api/voice-session', { method: 'POST' });
+  if (!response.ok) throw new Error(`Could not start the call (${response.status})`);
+
+  const { transport, transportToken, transportUrl } = await response.json();
+  return VoiceConversation.create({ transport, transportToken, transportUrl });
+}
+
+export async function hangUp(conversation: VoiceConversation) {
+  await conversation.endSession();
+}
+```
+
+Disable **Talk** while a session is starting or connected. A second `POST /v1/sessions` creates another session. If the user denies microphone access, let them grant permission and initiate a fresh call. If session creation returns `402`, check the workspace’s [balance and spending cap](/billing).

@@ -1,0 +1,45 @@
+---
+title: Receive webhook events
+description: Subscribe to call and SMS events, verify a delivery and handle retries.
+---
+
+Open **Settings → Webhooks** and add your application’s public HTTPS endpoint. Select the events you want and choose all agents or an explicit set. For a service that only tracks whether a call finished, select **Metadata only** to leave out call content. [Open Webhooks](https://platform.speko.com/settings/webhooks).
+
+| Event | Use it to |
+| --- | --- |
+| `call.status` | Follow a call being answered or ending |
+| `call.report` | Receive the post-call report, including the outcome and available results |
+| `call.analysis` | Pick up completed post-call analysis |
+| `call.recording` | Learn when recording is ready or has failed |
+| `sms.delivered` | Mark an outbound message as delivered |
+
+## Verify the request
+
+For a workspace-signed endpoint, use your workspace webhook signing secret (`whsec_…`). An owner or admin can view the secret in the dashboard. Save it on the receiving server as `SPEKO_WEBHOOK_SECRET`. Install the Standard Webhooks verifier with `pnpm add standardwebhooks`.
+
+Pass the original request body and the three delivery headers to the verifier. It checks the signature and timestamp before returning the parsed event. This function is for a server that receives a standard Fetch `Request`.
+
+```ts
+import { Webhook } from 'standardwebhooks';
+
+const secret = process.env.SPEKO_WEBHOOK_SECRET;
+if (!secret) throw new Error('Set SPEKO_WEBHOOK_SECRET');
+const verifier = new Webhook(secret);
+
+export async function verifySpekoEvent(request: Request) {
+  const body = new Uint8Array(await request.arrayBuffer());
+  return verifier.verify(body, {
+    'webhook-id': request.headers.get('webhook-id') ?? '',
+    'webhook-timestamp': request.headers.get('webhook-timestamp') ?? '',
+    'webhook-signature': request.headers.get('webhook-signature') ?? '',
+  });
+}
+```
+
+If verification throws, reject the delivery before acting on it. After verification, use `webhook-id` to deduplicate the event. Record that ID together with the work you accept, and return a `2xx` after saving it. Treat an already accepted delivery as a success. For agent call events carrying a `sequence`, compare it with the latest sequence for the same `session_id` before applying a state change.
+
+## Test and redeliver
+
+Place a short call with a subscribed agent, end it and open the endpoint’s delivery log. Check the event name, HTTP status and attempt history. Asynchronous deliveries retry on unsuccessful responses, up to eight automatic attempts. After fixing the receiver, you can queue a redelivery from the log. Your handler should recognize the same event ID.
+
+`call.pre_call` runs before a call starts and waits for your endpoint’s response. Use a separate, fast handler if you need to supply per-call variables. A failed pre-call request can prevent the call from starting.

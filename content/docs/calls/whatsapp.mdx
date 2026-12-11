@@ -1,0 +1,27 @@
+---
+title: WhatsApp calling
+description: Connect a WhatsApp Business number and use it for agent calls.
+---
+
+Use a WhatsApp Business Platform **Cloud API** number with calling available. You need the Meta phone number ID, an access token for that number, a Speko workspace eligible for WhatsApp and an agent to answer calls.
+
+## Connect the business number
+
+Open **Phone Numbers**, choose the WhatsApp connection option and enter the Meta phone number ID and access token. Assign the agent and wait for the number to become **Active**. Use the WhatsApp number detail page to check its status and see its calls. [Open Phone Numbers](https://platform.speko.com/agents/phone-numbers).
+
+You can also create the connection with `POST /v1/whatsapp/connections` using `accessToken`, `phoneNumberId` and optionally `agentId`. This operation needs `speko:credentials`. `GET /v1/whatsapp/numbers` lists connected numbers. Use the Speko number `id` with `PATCH /v1/whatsapp/numbers/{id}` to assign an agent later.
+
+## Make a test call
+
+For an inbound test, call the business from WhatsApp. For an outbound test, the recipient must grant that business number permission to call. Use the same authenticated request and idempotency header as in [outbound phone calls](/calls/phone), with `channel` set to `whatsapp`.
+
+```json
+{
+  "channel": "whatsapp",
+  "agentId": "YOUR_AGENT_ID",
+  "from": "+12025550100",
+  "to": "+12025550101"
+}
+```
+
+Replace `agentId` with your published agent’s ID, `from` with the connected business number and `to` with your consenting test recipient. A `whatsapp_call_permission_required` end reason means the recipient still needs to approve calls. `whatsapp_outbound_unavailable` means business-initiated calls are unavailable for that number’s country.
