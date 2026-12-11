@@ -1,12 +1,21 @@
 import { DocsLayout } from 'fumadocs-ui/layouts/notebook';
-import { baseOptions } from '@/lib/layout.shared';
+import { FullSearchTrigger } from 'fumadocs-ui/layouts/shared/slots/search-trigger';
+import { DocsHeader, SidebarFooter } from '@/components/docs-navigation';
 import { source } from '@/lib/source';
 
 export default function Layout({ children }: LayoutProps<'/'>) {
-  const { nav, ...options } = baseOptions();
-
   return (
-    <DocsLayout {...options} nav={{ ...nav, mode: 'top' }} tree={source.getPageTree()}>
+    <DocsLayout
+      tree={source.getPageTree()}
+      nav={{ mode: 'top' }}
+      slots={{ header: DocsHeader }}
+      sidebar={{
+        'aria-label': 'Documentation navigation',
+        collapsible: false,
+        banner: <FullSearchTrigger className="sidebar-search" />,
+        footer: SidebarFooter,
+      }}
+    >
       {children}
     </DocsLayout>
   );

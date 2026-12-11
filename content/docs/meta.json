@@ -1,10 +1,13 @@
 {
   "title": "Speko Docs",
   "pages": [
-    "index", "router", "quickstart", "agents", "calls",
-    "---Developer reference---",
-    "sdk", "adapter-livekit/overview", "webhooks", "api-reference",
-    "---Workspace---",
-    "workspace", "billing", "privacy"
+    "---Start here---",
+    "index", "...quickstart",
+    "---Build---",
+    "router", "agents", "calls",
+    "---Manage---",
+    "router/usage", "calls/sessions", "billing", "workspace", "privacy",
+    "---Reference---",
+    "api-reference", "sdk", "quickstart/cli", "quickstart/mcp", "adapter-livekit/overview", "webhooks"
   ]
 }

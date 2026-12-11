@@ -1,5 +1,6 @@
 {
   "title": "Calls and messages",
+  "icon": "Phone",
   "defaultOpen": false,
-  "pages": ["browser", "phone", "whatsapp", "sms", "sessions"]
+  "pages": ["browser", "phone", "whatsapp", "sms"]
 }
