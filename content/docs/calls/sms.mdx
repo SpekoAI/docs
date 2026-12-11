@@ -1,0 +1,33 @@
+---
+title: Send and track SMS
+description: Check which numbers can text, send a message and follow its delivery status.
+---
+
+Open **Messages** to see incoming texts, reply to a conversation and track delivery. For outbound messaging, first confirm that sending is available for your workspace and for the number you intend to use. [Open Messages](https://platform.speko.com/agents/messages).
+
+## Check the sender and recipient
+
+Request `GET /v1/sms/capabilities`. Check `sending.enabled`, then pick a number with `ready: true` from `numbers`. Use the returned `phone_number_id` as the sender ID. US business texting may also require brand and campaign registration. The **SMS compliance** settings show your registration and number assignment.
+
+A proactive message needs active consent for the recipient and the sender’s campaign, plus a recipient time zone. Record consent under `POST /v1/sms/consents` using your opt-in evidence. A reply within 24 hours of the recipient’s last message has a separate reply window. An opted-out recipient is suppressed.
+
+## Send a message
+
+Use a `speko:execute` key. Set `SENDER_ID`, `CONSENT_ID` and `TO_NUMBER` to your approved sender, recorded consent and consenting test recipient. This example assumes the recipient’s time zone is `America/New_York`. Use their actual IANA time zone. Generate the ID once for this message.
+
+```bash
+export SMS_REQUEST_ID=$(uuidgen)
+```
+
+```bash
+jq -n --arg sender "$SENDER_ID" --arg to "$TO_NUMBER" --arg consent "$CONSENT_ID" \
+  '{from_phone_number_id: $sender, to: $to, consent_id: $consent,
+    recipient_timezone: "America/New_York", text: "Your book is ready for pickup."}' |
+  curl --fail-with-body "$SPEKO_BASE_URL/v1/sms/messages" \
+    -H "Authorization: Bearer $SPEKO_API_KEY" \
+    -H "Idempotency-Key: $SMS_REQUEST_ID" --json @-
+```
+
+`202` means Speko accepted the message. Save its `id` and check `GET /v1/sms/messages/{id}` for delivery. A message accepted outside the sending window can be `scheduled`. If a request times out, reuse its original idempotency key and body.
+
+If the response code is `CONSENT_REQUIRED`, check that the active consent matches this campaign and recipient. For `RECIPIENT_TIMEZONE_REQUIRED`, provide `recipient_timezone`. For `RECIPIENT_SUPPRESSED`, honor the opt-out. Follow delivery changes through the **Messages** inbox or [workspace webhooks](/webhooks).

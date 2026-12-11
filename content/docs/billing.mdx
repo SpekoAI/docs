@@ -1,0 +1,25 @@
+---
+title: Billing and usage
+description: Check available credit, set spending controls and find the cost of a call.
+---
+
+Open **Settings → Billing** in the workspace that owns your agents. Check the available credit, add funds and review your payment method there. Open the workspace’s **Rates** page for its current prices. [Open Billing](https://platform.speko.com/settings/billing) · [View rates](https://platform.speko.com/settings/billing/rates).
+
+## Keep a workspace funded
+
+Choose a one-time top-up or, with a saved payment method, configure automatic top-up. Choose the balance threshold and amount to add. If you set a monthly spending cap, the cap can stop new work even when credit remains. If starter credit is shown as held, follow the billing page’s verification and payment steps to release it.
+
+To read the balance from your server, authenticate with a key for that workspace.
+
+```bash
+curl --fail-with-body "$SPEKO_BASE_URL/v1/credits/balance" \
+  -H "Authorization: Bearer $SPEKO_API_KEY"
+```
+
+The response includes `balanceUsd`, `currency` and `updatedAt`. `GET /v1/credits/balance-status` also reports funding warnings and auto top-up state and requires `speko:billing`. `GET /v1/credits/ledger` lists credit movements, newest first. `GET /v1/usage` gives a usage summary. Billing history and invoices are also available in the dashboard.
+
+## Check a call charge
+
+Open the session to review its duration and usage. A call can include agent time, phone charges and model usage. The session’s `billing.state` is `estimated` while charges are being calculated and `final` once the final amount is available. A field named `costMicroUsd` is in millionths of a US dollar. For example, `250000` micro-USD is `$0.25`.
+
+A `402` with `INSUFFICIENT_CREDITS` means the workspace needs more available funds for the request. `SPENDING_CAP_REACHED` means the monthly cap is blocking it. Check the code before deciding whether to top up or change the cap.

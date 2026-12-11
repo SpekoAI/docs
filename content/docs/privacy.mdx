@@ -1,0 +1,21 @@
+---
+title: Recordings and transcript privacy
+description: Choose what your workspace keeps and what your webhook receivers can see.
+---
+
+A workspace owner or admin can open **Settings → General** and find **Recording**. Audio recording, transcript storage, transcript retention and post-call analysis have separate controls. Review them before inviting callers. [Open workspace settings](https://platform.speko.com/settings/organization).
+
+| Setting | Effect |
+| --- | --- |
+| Recording | Controls whether calls capture audio, subject to the agent’s recording settings. |
+| Transcript storage | Controls whether new sessions retain spoken words. A session can still show turn timings and speaker labels with empty text. |
+| Transcript retention | Sets how long stored transcript content is kept. The API accepts 1–3650 days, or `null` to keep it indefinitely. |
+| Post-call analysis | Controls analysis of completed calls, such as summaries and outcomes. |
+
+A session uses the transcript storage setting in effect when it starts. Turning storage off applies to new sessions. To shorten the lifetime of existing transcripts, change the retention period.
+
+## Decide what leaves Speko
+
+Set a webhook endpoint to **Metadata only** if it only needs call status or delivery information. A **Full** endpoint can receive spoken words in the original `call.report` delivery even when workspace transcript storage is off. Choose the endpoint’s content mode to match what the receiving application should retain. [Configure a webhook](/webhooks).
+
+For an available recording, an authorized user can request a temporary playback URL with `GET /v1/calls/{id}/recording`. Treat that URL as private. To remove a call’s recording, use `DELETE /v1/calls/{id}/recording` with a `speko:write` key.

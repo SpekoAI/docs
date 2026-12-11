@@ -1,0 +1,19 @@
+---
+title: Design a conversation workflow
+description: Give a call a repeatable path when the next step depends on what the caller says.
+---
+
+Use a workflow when an agent needs to ask questions in order, collect a value before calling a tool, or take a different path depending on the answer. For example, a pickup agent might answer a store-hours question immediately but ask for an order number before looking up a reservation.
+
+## Build and test the branches
+
+1. Open the agent’s **Workflow** editor. Begin at the entry step and add the greeting or first question.
+2. Add the steps for each answer. For an order lookup, collect the order number and connect a tool step to the agent’s lookup tool. Give the caller a way forward when they do not know their number.
+3. Connect each branch to a response or an ending. Save the draft and run a browser test for each path, including an unclear answer.
+4. Open the session’s workflow path to see which steps it visited. Adjust the question or branch where the conversation departed from your intended path. Deploy the draft when the cases pass.
+
+## Edit a workflow through the API
+
+Read `GET /v1/agents/{id}/graph` with `speko:read`. The response includes `graph` and `base`, which identifies the revision you opened. To save a change, send the updated `graph` and the **same** `base` to `PUT /v1/agents/{id}/graph` with `speko:write`.
+
+A save creates or updates the draft. If someone else saved or published while you were editing, read the latest graph and reapply your change. You can inspect earlier revisions with `GET /v1/agents/{id}/graph/revisions`, and a completed session’s steps with `GET /v1/sessions/{id}/workflow-path`. [Publish a draft](/agents#publish-or-roll-back).

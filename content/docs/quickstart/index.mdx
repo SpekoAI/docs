@@ -1,0 +1,30 @@
+---
+title: Make your first call
+description: Create a voice agent, talk to it in your browser and review what it said.
+---
+
+You need a Speko workspace, a microphone and enough credit for a short test call. You can complete this walkthrough in the dashboard without setting up a phone number or an API key. [Open the dashboard](https://platform.speko.com).
+
+## Create an agent
+
+Open **Agents** and choose **Create agent**. Give the agent a name, a language and one job you can test. For example, name it **Harbor Books** and give it these instructions.
+
+```text title="Instructions"
+You answer pickup questions for Harbor Books. Customers can collect orders
+on Saturdays between 10 am and 2 pm. If someone asks about an individual
+order, offer to take a message. Never invent an order status.
+```
+
+Set the greeting to “Thanks for calling Harbor Books. How can I help?” Choose a voice, review the settings and create the agent.
+
+## Speak to the agent
+
+Open the agent’s test dialog, select **Browser** and allow microphone access. Ask “Can I pick up my order at noon on Saturday?” The agent should confirm the pickup window. Then ask whether order 42 is ready. Listen for the offer to take a message.
+
+End the call. In **Sessions**, open the test conversation and compare the two answers with your instructions. If transcript storage is on, you can read the exchange turn by turn. [Open Sessions](https://platform.speko.com/agents/sessions).
+
+## Try a change
+
+Edit the greeting, choose **Save draft** and run a browser test against the draft. When the new greeting sounds right, select **Deploy**. Future calls to the agent use the published settings.
+
+To let other people talk to this agent, connect it to [your app](/calls/browser) or [a phone number](/calls/phone).

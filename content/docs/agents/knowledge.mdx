@@ -1,0 +1,28 @@
+---
+title: Add a knowledge base
+description: Give an agent reference material and check which passages it used in a call.
+---
+
+Use the agent’s instructions for how it should behave. Put facts that change, such as pickup hours or a returns policy, in a knowledge base. Each agent has its own bases. Start with its **Default** base. If it is missing, send `agentId` to `POST /v1/knowledge-bases/default` to create it and its search tool.
+
+## Add a document
+
+Open the agent’s knowledge base and upload a UTF-8 plain-text or Markdown file. Give sections descriptive headings and put the answer next to the question it addresses. For example, a short policy document could contain this section.
+
+```md title="pickup-policy.md"
+## How long do you hold a pickup?
+We hold a reserved book for seven days. Bring the order number when you visit.
+```
+
+Wait for the document to show **Ready**. Ask the agent “How long will you hold my book?” In the session’s tool calls, open the knowledge search to see the query and matching passages when the workspace retains that content.
+
+## Upload from your application
+
+Use a server key with `speko:write` to register and finalize the file. Let your upload client use the headers returned with the upload URL.
+
+1. Find the base with `GET /v1/knowledge-bases?agentId={agentId}`. To create a named base, send `agentId` and `name` to `POST /v1/knowledge-bases`.
+2. Send `filename`, `contentType` and the exact `sizeBytes` to `POST /v1/knowledge-bases/{kbId}/documents`. The `201` response includes `document.id` and `upload`.
+3. Send the original bytes with `PUT` to `upload.url`, using all of `upload.headers`. Keep the Speko bearer key on requests to the platform API only.
+4. Send `POST /v1/knowledge-bases/{kbId}/documents/{docId}/finalize`. Poll `GET /v1/knowledge-bases/{kbId}/documents/{docId}` until `status` is `ready` or `failed`.
+
+A `pending` or `processing` document cannot answer questions yet. If processing fails, check that the file is valid UTF-8 text and that its bytes match the type and size you registered.

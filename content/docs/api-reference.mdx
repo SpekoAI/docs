@@ -1,0 +1,39 @@
+---
+title: Platform API reference
+description: Find customer endpoints, request schemas and ways to recover from common errors.
+---
+
+The platform API uses HTTPS. Send a workspace bearer key from your server and use JSON for request bodies unless the endpoint specifies another format. The public OpenAPI 3.1 document lists request and response schemas. For a regional workspace, request `/v1/openapi.json` on its API origin. [Open the API specification](https://api.speko.com/v1/openapi.json).
+
+## Common operations
+
+`{id}` is a path parameter. Replace it with the identifier returned by the corresponding create or list operation.
+
+| Operation | Method and path | Guide |
+| --- | --- | --- |
+| Identify the workspace | `GET /v1/organization` | [Authentication](/quickstart/api-keys) |
+| List or create agents | `GET /v1/agents` · `POST /v1/agents` | [Agent configuration](/agents) |
+| Save and publish a draft | `PUT /v1/agents/{id}/draft` · `POST /v1/agents/{id}/deploy` | [Agent versions](/agents#publish-or-roll-back) |
+| Start a browser session | `POST /v1/sessions` | [Web app integration](/calls/browser) |
+| Place a phone or WhatsApp call | `POST /v1/sessions/phone` | [Phone calls](/calls/phone) · [WhatsApp](/calls/whatsapp) |
+| Read a conversation | `GET /v1/sessions/{id}` · `GET /v1/sessions/{id}/transcript` | [Sessions](/calls/sessions) |
+| End a session | `POST /v1/sessions/{id}/end` | [Sessions](/calls/sessions) |
+| Send a text | `POST /v1/sms/messages` | [SMS](/calls/sms) |
+| Register an event endpoint | `POST /v1/webhooks` | [Webhooks](/webhooks) |
+| Read credit balance | `GET /v1/credits/balance` | [Billing and usage](/billing) |
+
+## Handle an error
+
+Inspect the HTTP status and the endpoint’s JSON error body. The error code identifies the next action more precisely than the status alone.
+
+| Status | What to check |
+| --- | --- |
+| `400` or `422` | Check the field names, required values and data types. Phone numbers include `+` and the country code. |
+| `401` | Check the bearer header and use an active key for this workspace. |
+| `402` | Review the available credit and monthly spending cap in Billing. |
+| `403` | Check the required scope, workspace role and any requirement to sign in as a user. |
+| `404` | Verify the resource ID, workspace and API origin. A post-call report can take time to become available. |
+| `409` | Read the conflict code. An idempotency key belongs to one intended operation and payload. A draft may also require fresh readiness results. |
+| `429` | Wait before retrying. Honor `Retry-After` when present. |
+
+When retrying a phone call or SMS send after a timeout, use the original body and idempotency key. For endpoints without an idempotency guarantee, check the resource state before repeating a write. For standalone speech or model generation, use the [Router API](/router).

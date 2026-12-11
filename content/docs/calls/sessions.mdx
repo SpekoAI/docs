@@ -1,0 +1,37 @@
+---
+title: Sessions, transcripts and reports
+description: Find a conversation, follow it live and retrieve its final report or recording.
+---
+
+Open **Sessions** and filter by agent or channel. Select a session to see its status, transcript and tool calls. A session ID comes from starting a browser or phone call. Use that ID when following a particular conversation. [Open Sessions](https://platform.speko.com/agents/sessions).
+
+## Find a session by API
+
+This request lists phone sessions for one agent. Use a key with `speko:read`.
+
+```bash
+curl --fail-with-body --get "$SPEKO_BASE_URL/v1/sessions" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" \
+  --data-urlencode "agent=$AGENT_ID" --data-urlencode 'channel=phone'
+```
+
+The result contains `entries` and `nextCursor`. Pass a non-null `nextCursor` as `cursor` on the next request with the same filters. Channels include `web`, `phone` and `whatsapp`.
+
+| What you need | Request |
+| --- | --- |
+| Session details and billing state | `GET /v1/sessions/{id}` |
+| Turns in speaking order | `GET /v1/sessions/{id}/transcript` |
+| Tool calls and results | `GET /v1/sessions/{id}/tool-calls` |
+| Live updates | `GET /v1/sessions/{id}/stream` |
+| Post-call report | `GET /v1/calls/{id}/report` |
+| Recording, when available | `GET /v1/calls/{id}/recording` |
+
+## Follow a conversation live
+
+The stream sends server-sent events named `status`, `transcript` and `end`. Save the latest event ID. To resume an interrupted stream, pass it in `Last-Event-ID`. In the dashboard, a live call that supports supervision also offers controls to listen, take over or hand the call back to the agent.
+
+## Read the result
+
+A report can become available after the call ends. Until it is ready, the report read can return `404 REPORT_NOT_FOUND`. Subscribe to `call.report` if you want a notification. When a recording is ready, the recording read gives you a temporary playback `url` and `expiresAt`. Request a fresh URL when you need to play it again.
+
+If you see timings without words, check your workspace’s [transcript and recording settings](/privacy). When billing still shows `estimated`, return to the session later for its final cost. [Receive reports by webhook](/webhooks).

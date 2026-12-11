@@ -1,0 +1,26 @@
+---
+title: Connect an MCP client
+description: Use a coding assistant or chatbot to work with your Speko workspace.
+---
+
+Speko’s hosted Model Context Protocol (MCP) server lets a compatible assistant look up agents, inspect sessions and use the workspace actions you authorize.
+
+## Connect
+
+In a client that supports remote MCP servers, add an HTTP server named `speko`. Use the connection URL offered by your workspace. The general customer endpoint is `https://mcp.speko.ai/mcp`.
+
+For Claude Code, run this in your terminal.
+
+```bash
+claude mcp add --transport http speko https://mcp.speko.ai/mcp
+```
+
+Open the MCP connection in your client and complete sign-in. Select the intended Speko workspace and review the requested permissions. If you have access to several workspaces, start by asking the assistant which workspace it is connected to.
+
+## Try a read-only task
+
+Ask “List my agents and show me the ID of Harbor Books.” Once the assistant identifies the agent, ask “Show the most recent completed call for that agent.” A new workspace can have an empty list.
+
+Creating or editing an agent needs write access. Starting a call also needs execute access and may use workspace credit. Review the agent, recipient and caller ID before confirming a phone call.
+
+To give a voice agent access to a remote service during a conversation, add that service under the agent’s [tools and integrations](/agents/tools).

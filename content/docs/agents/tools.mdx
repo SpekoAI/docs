@@ -1,0 +1,26 @@
+---
+title: Give an agent tools
+description: Connect a voice agent to an API or integration, then test when it decides to use it.
+---
+
+A tool lets an agent do something during a conversation, such as look up an order with its number. Give the tool a specific name, describe when to call it and define which arguments the agent should collect. For an order lookup, a useful instruction is “Ask for the order number, then look up the order before quoting a status.”
+
+## Add a tool
+
+Open the agent’s **Tools** page. Choose a webhook to call your HTTPS API, an integration for a connected service, or a tool discovered from a remote MCP server. Record credentials in the tool’s secret or authentication fields. Ordinary template variables are visible configuration.
+
+If multiple agents use the same API, create a template in the workspace **Tools** library and bind it to each agent. Each binding can supply its own values. Editing a shared template updates its bound agents. Detach a binding first if one agent needs its own copy. [Open the tool library](https://platform.speko.com/agents/tools).
+
+## Check the tool before a live call
+
+Set a mock response for tests that would otherwise create an order or change a customer record. Test one conversation with a valid order number and another without one. Check the tool timeline to see the arguments, result and any failure. Live calls use the configured service.
+
+To inspect what the agent can use, request its available tools with a `speko:read` key. Include `mcp=1` to include discovered MCP tools.
+
+```bash
+curl --fail-with-body \
+  "$SPEKO_BASE_URL/v1/agents/$AGENT_ID/tools?available=1&mcp=1" \
+  -H "Authorization: Bearer $SPEKO_API_KEY"
+```
+
+If a tool is missing, check that it is attached to the right agent, repair any requested credentials and refresh the MCP connection if its tool list has changed. For knowledge search, first add a [ready document](/agents/knowledge).
