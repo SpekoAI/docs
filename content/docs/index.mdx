@@ -1,22 +1,59 @@
 ---
-title: Speko documentation
-description: Use the Router for speech and language models, or build a voice agent that answers in a browser or on the phone.
+title: Build with Speko
+description: Add speech and language models to your app with the Speko Router, or build a voice agent that answers in the browser or on the phone.
 ---
 
-<Cards>
-  <Card title="Use the Speko Router" href="/router">Generate playable audio, transcribe it and inspect both requests. Bring your own app and a workspace API key.</Card>
-  <Card title="Make your first agent call" href="/quickstart">Create a voice agent in the dashboard, speak to it and listen back to the result.</Card>
-  <Card title="Place a call from your server" href="/quickstart/first-api-call">Create a pickup assistant, dial your test phone and retrieve the report for that call.</Card>
-  <Card title="Embed a voice agent" href="/calls/browser">Issue a browser session from your server and connect the signed-in caller’s microphone.</Card>
-</Cards>
+import { buttonVariants } from 'fumadocs-ui/components/ui/button';
+import { ArrowRight, AudioLines, BookOpen, ChartNoAxesCombined, MessagesSquare, Mic, PhoneOutgoing } from 'lucide-react';
+
+<HomeIntro>
+  <a href="/router" className={buttonVariants({ variant: 'primary', className: 'min-h-11 gap-2 px-4' })}>
+    Router quickstart <ArrowRight className="size-4" aria-hidden />
+  </a>
+  <a href="/quickstart" className={buttonVariants({ variant: 'outline', className: 'min-h-11 bg-fd-background px-4' })}>
+    Create a voice agent
+  </a>
+</HomeIntro>
+
+<RequestExample>
+
+<h2 id="make-a-request" className="mb-4 text-lg font-semibold tracking-tight">Make a request</h2>
+
+```bash tab="Router API"
+curl --get 'https://router.speko.dev/v1/models' \
+  --data 'kind=tts' \
+  -H "Authorization: Bearer $SPEKO_API_KEY"
+```
+
+```bash tab="Platform API"
+curl 'https://api.speko.com/v1/organization' \
+  -H "Authorization: Bearer $SPEKO_API_KEY"
+```
+
+<a href="/quickstart/api-keys" className="mt-4 inline-flex items-center gap-1.5 text-sm text-fd-primary hover:underline">
+  Set up an API key <ArrowRight className="size-3.5" aria-hidden />
+</a>
+
+</RequestExample>
+
+<GuideDirectory>
 
 ## What are you building?
 
-| If you want to… | Start here |
-| --- | --- |
-| Caption a recording or show live captions | [Transcribe audio](/router/transcription) |
-| Stream a model’s reply or extract typed fields | [Generate text and structured output](/router/language-models) |
-| Look up which model ran and how much it used | [Inspect Router usage](/router/usage) |
-| Answer calls using your own reference material | [Upload a knowledge document](/agents/knowledge) |
-| Read a report when a call finishes | [Receive a signed webhook](/webhooks) |
-| Check agent behavior before publishing a change | [Run an agent scenario](/agents/testing) |
+<Cards className="grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+  <Card icon={<AudioLines />} title="Transcribe audio" href="/router/transcription">Turn a recording into a transcript or add live captions to a microphone stream.</Card>
+  <Card icon={<MessagesSquare />} title="Generate text" href="/router/language-models">Stream a model’s reply, extract structured data or use a tool.</Card>
+  <Card icon={<Mic />} title="Embed a voice agent" href="/calls/browser">Give people a call button and live captions in your web app.</Card>
+  <Card icon={<PhoneOutgoing />} title="Place a phone call" href="/quickstart/first-api-call">Create an agent, dial your test phone and retrieve its report.</Card>
+  <Card icon={<BookOpen />} title="Add a knowledge base" href="/agents/knowledge">Upload a document and see which passages the agent used to answer.</Card>
+  <Card icon={<ChartNoAxesCombined />} title="Inspect Router usage" href="/router/usage">Find the model, latency and usage for an individual request.</Card>
+</Cards>
+
+<nav aria-label="More developer guides" className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-fd-primary [&_a:hover]:underline">
+  <a href="/sdk">Server SDKs</a>
+  <a href="/agents/testing">Test an agent</a>
+  <a href="/webhooks">Receive webhooks</a>
+  <a href="/llms.txt">Markdown index</a>
+</nav>
+
+</GuideDirectory>

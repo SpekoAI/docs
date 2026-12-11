@@ -1,0 +1,5 @@
+{
+  "title": "Voice agents",
+  "defaultOpen": false,
+  "pages": ["index", "voices", "knowledge", "tools", "workflows", "testing"]
+}

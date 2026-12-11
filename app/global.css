@@ -1,6 +1,11 @@
 @import 'tailwindcss';
-@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/ocean.css';
 @import 'fumadocs-ui/css/preset.css';
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
 
 html {
   scrollbar-gutter: stable;
@@ -9,4 +14,27 @@ html {
 html > body[data-scroll-locked] {
   margin-right: 0px !important;
   --removed-body-scroll-bar-size: 0px !important;
+}
+
+.docs-home {
+  background: linear-gradient(to bottom, var(--color-fd-muted), transparent 28rem);
+}
+
+.docs-home [data-card] {
+  padding: 1.25rem;
+}
+
+.docs-home [data-card] h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+@media (min-width: 64rem) {
+  #nd-subnav [data-header-body] a {
+    white-space: nowrap;
+  }
+
+  #nd-subnav [data-search-full] {
+    max-width: clamp(12rem, 23vw, 22rem);
+  }
 }

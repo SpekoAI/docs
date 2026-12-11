@@ -1,0 +1,5 @@
+{
+  "title": "Get started",
+  "defaultOpen": false,
+  "pages": ["index", "api-keys", "first-api-call", "cli", "mcp"]
+}
