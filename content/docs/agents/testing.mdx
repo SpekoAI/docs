@@ -22,3 +22,40 @@ Use a voice test for interruptions, pronunciation or turn-taking. Use a text tes
 In **Evals**, select the agent and the version or draft you want to test. Start the run, then open the case result. Read the failed criterion alongside the conversation. If the agent guessed an answer, inspect the knowledge search and tool result before rewriting the prompt.
 
 Run the scenario again after changing the draft. If deployment requires passing checks, use the current draft for the final run. After publication, **Monitoring** and **Sessions** let you review what happened on real calls. [Publish a draft](/agents).
+
+## Run the pickup scenario through the API
+
+Use the agent you tested in the [first call walkthrough](/quickstart/first-api-call). Give it a ready policy document or instructions that actually state the seven-day hold. This example uses the shared scenario library, attaches one scenario to your agent, and runs the attached test case. Set `AGENT_ID` and use a workspace key with read, write and execute scopes.
+
+```bash
+SCENARIO_KEY=$(uuidgen)
+jq -n --arg agent "$AGENT_ID" '{
+  job:"Harbor Books pickup",
+  caller_goal:"Find out how long my reserved book will be held.",
+  success_criteria:"The agent says seven days and asks me to bring the order number.",
+  behavior:"happy_path_baseline", agent_ids:[$agent]
+}' > scenario.json
+curl --fail-with-body "$SPEKO_BASE_URL/v1/scenarios" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" -H "Idempotency-Key: $SCENARIO_KEY" \
+  --json @scenario.json --output scenario-result.json
+CASE_ID=$(jq -er --arg agent "$AGENT_ID" \
+  '.attachments[] | select(.agent_id == $agent) | .test_case_id // empty' scenario-result.json)
+CASE_MODE=$(jq -er --arg agent "$AGENT_ID" \
+  '.attachments[] | select(.agent_id == $agent) | .test_case_mode // empty' scenario-result.json)
+```
+
+Continue once the attachment has a test case ID and mode. Choose `target:"live"` to exercise the current published agent. Use `"draft"` when you have a saved draft to evaluate. The attachment’s mode selects the supported way to run this case.
+
+```bash
+RUN_KEY=$(uuidgen)
+jq -n --arg mode "$CASE_MODE" '{target:"live",mode:$mode}' > run.json
+curl --fail-with-body "$SPEKO_BASE_URL/v1/agents/$AGENT_ID/evals/$CASE_ID/run" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" -H "Idempotency-Key: $RUN_KEY" \
+  --json @run.json --output run-result.json
+RUN_ID=$(jq -er '.id' run-result.json)
+curl --fail-with-body --get "$SPEKO_BASE_URL/v1/agents/$AGENT_ID/evals/$CASE_ID/runs" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" --data-urlencode "run_id=$RUN_ID" |
+  jq '.runs[] | {id, status, version_number, result}'
+```
+
+The launch response can arrive before the conversation finishes. Repeat the last read to follow this same run. Inspect `result.verdict`, `result.reason` and `result.checks`. When `result.sessionId` is present, open the conversation to see the failed turn or missing tool call. A verdict of `inconclusive` means the run did not establish a pass or fail. Keep the run ID and reason when diagnosing it.

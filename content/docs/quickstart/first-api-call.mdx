@@ -1,0 +1,69 @@
+---
+title: Place your first call by API
+description: Create a pickup assistant, call your test phone and use the IDs returned by the dial to retrieve the transcript and report.
+---
+
+You’ll create a Harbor Books agent, call a phone you control and check whether the agent gave the correct pickup hours. The example uses Bash, `curl`, `jq` and `uuidgen`. You need workspace credit, an eligible outbound caller ID and a key with `speko:read`, `speko:write` and `speko:execute`. Set `SPEKO_API_KEY` and `SPEKO_BASE_URL` first. [Set up your key](/quickstart/api-keys) · [Connect a phone number](/calls/phone).
+
+## Create the pickup assistant
+
+Run the following commands in one shell. The small `api` function puts the server key on platform requests. The response is saved so you can reuse the same agent on a later run.
+
+```bash
+api() { curl --silent --show-error --fail-with-body -H "Authorization: Bearer $SPEKO_API_KEY" "$@"; }
+
+api "$SPEKO_BASE_URL/v1/agents" --json '{
+  "name":"Harbor Books Pickup",
+  "intent":{"language":"en"},
+  "systemPrompt":"Answer pickup questions for Harbor Books. The shop is open for pickups on Saturday from 10 am to 2 pm. For an individual order, offer to take a message.",
+  "firstMessage":"This is Harbor Books. How can I help with your pickup?"
+}' > agent.json
+export AGENT_ID=$(jq -er '.id' agent.json)
+```
+
+Open this agent in the dashboard if you want to try the question first in your browser. If your agent has an unpublished draft you want to use, test and deploy that draft before dialing. [Work with agent versions](/agents).
+
+## Dial once
+
+Check the workspace’s ability to place calls. Then set `FROM_NUMBER` to your eligible outbound number and `TO_NUMBER` to your own consenting test phone. Include the plus sign and country code for each.
+
+```bash
+api "$SPEKO_BASE_URL/v1/phone-numbers/outbound-readiness" |
+  jq '{owned_outbound_ready_count, credit}'
+read -rp 'Your Speko outbound number (E.164): ' FROM_NUMBER
+read -rp 'Your test phone (E.164): ' TO_NUMBER
+
+jq -n --arg agent "$AGENT_ID" --arg from "$FROM_NUMBER" --arg to "$TO_NUMBER" \
+  '{agentId:$agent, from:$from, to:$to, maxDurationSeconds:120}' > dial.json
+uuidgen > dial.key
+```
+
+This next command places the call. If the response is lost, rerun **only this block** so it reuses `dial.key` and `dial.json`. A new request normally returns `201`. A replay of an accepted dial returns `200` with the existing call.
+
+```bash
+api "$SPEKO_BASE_URL/v1/sessions/phone" \
+  -H "Idempotency-Key: $(cat dial.key)" --json @dial.json > call.json
+export CALL_ID=$(jq -er '.callId' call.json)
+export SESSION_ID=$(jq -er '.sessionId' call.json)
+jq '{callId, sessionId, status}' call.json
+```
+
+Answer the call, ask “Can I pick up my order at noon on Saturday?” and then hang up. A successful dial response means the request was accepted. The call detail shows whether the destination actually answered.
+
+## Check what happened
+
+```bash
+api "$SPEKO_BASE_URL/v1/calls/$CALL_ID" | jq .
+api "$SPEKO_BASE_URL/v1/sessions/$SESSION_ID/transcript" | jq .
+```
+
+Use the call ID for the dial and its legs. Use the session ID for the conversation, transcript and tool calls. If you couldn’t answer, start a second call intentionally with a new idempotency key. If you answered but can’t see the words, check the workspace’s transcript retention settings.
+
+## Retrieve the report
+
+```bash
+api "$SPEKO_BASE_URL/v1/calls/$CALL_ID/report" |
+  jq '{call_id, session_id, answered, duration_seconds, outcome, summary}'
+```
+
+The report can return `404 REPORT_NOT_FOUND` until it is ready. Retry the **report read** after the call ends. In an app, subscribe to `call.report` and match its `session_id` to `SESSION_ID` before reading the report. This lets you show the result without polling for each open call. [Verify the report webhook](/webhooks) · [Inspect a session](/calls/sessions).

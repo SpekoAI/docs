@@ -3,13 +3,15 @@
   "pages": [
     "index",
     "---Get started---",
-    "quickstart/index", "quickstart/api-keys", "quickstart/cli", "quickstart/mcp",
+    "quickstart/index", "quickstart/api-keys", "quickstart/first-api-call", "quickstart/cli", "quickstart/mcp",
+    "---Speko Router---",
+    "router/index", "router/models", "router/speech", "router/transcription", "router/language-models", "router/realtime", "router/evaluations", "router/usage",
     "---Build an agent---",
     "agents/index", "agents/voices", "agents/knowledge", "agents/tools", "agents/workflows", "agents/testing",
     "---Calls and messages---",
     "calls/browser", "calls/phone", "calls/whatsapp", "calls/sms", "calls/sessions",
     "---Developer reference---",
-    "sdk", "router", "adapter-livekit/overview", "webhooks", "api-reference",
+    "sdk", "adapter-livekit/overview", "webhooks", "api-reference",
     "---Workspace---",
     "workspace", "billing", "privacy"
   ]

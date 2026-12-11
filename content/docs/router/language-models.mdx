@@ -1,0 +1,113 @@
+---
+title: Generate text, structured output and tool calls
+description: Make a native model request, consume its stream and pass a function result back to the model. Connect an existing Chat Completions client.
+---
+
+Use `POST /v1/llm/responses` to work with typed messages, structured JSON and function calls. The request includes the conversation so far and a positive `max_output_tokens`. Start with the [Router environment variables](/router).
+
+## Get a reply
+
+Save this request as `reply.json`. It supplies a fact the model can use to answer the question.
+
+```json title="reply.json"
+{
+  "input": [
+    {"type":"message","role":"system","content":[{"type":"text","text":"Harbor Books holds a pickup for seven days."}]},
+    {"type":"message","role":"user","content":[{"type":"text","text":"How long will you keep my book?"}]}
+  ],
+  "max_output_tokens": 128
+}
+```
+
+```bash
+REPLY_ID=$(uuidgen)
+curl --fail-with-body "$SPEKO_ROUTER_URL/v1/llm/responses" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" -H "Idempotency-Key: $REPLY_ID" \
+  --json @reply.json --output reply-result.json
+jq -r '.output[] | select(.type == "message") | .content[] | .text' reply-result.json
+jq '{stop_reason, route, usage}' reply-result.json
+```
+
+Read the typed items in `output`. `stop_reason: "stop"` means generation finished normally. With `max_output_tokens`, the reply may be incomplete. With `tool_call`, your app has work to do before the model can answer.
+
+## Extract fields as JSON
+
+Add a `response_format` to the request if your app needs fields it can consume. The following command makes a new request file for extracting the hold period from the supplied policy. Send it to the same endpoint with a **new** idempotency key.
+
+```bash
+jq '.input[1].content[0].text = "Extract the number of days we hold a pickup." |
+    .response_format = {
+      type:"json_schema", name:"pickup_policy", strict:true,
+      schema:{type:"object", properties:{hold_days:{type:"integer"}},
+              required:["hold_days"], additionalProperties:false}
+    }' reply.json > extract.json
+```
+
+Read `.output[] | select(.type == "structured_json") | .json.hold_days`. For the policy above the expected value is `7`. Validate the result against your application’s schema and check completion before using it. An explicit model must advertise `structured_output`. [Look up capabilities](/router/models).
+
+## Stream incremental text
+
+```bash
+jq '.stream = true' reply.json > stream.json
+STREAM_ID=$(uuidgen)
+curl --no-buffer --fail-with-body "$SPEKO_ROUTER_URL/v1/llm/responses" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" -H "Idempotency-Key: $STREAM_ID" \
+  -H 'Accept: text/event-stream' --json @stream.json
+```
+
+Each SSE event has an `event:` name and a `data:` JSON payload. Use an SSE parser in your app so a socket read can contain part of an event or several events. A reply proceeds through these milestones.
+
+| Event | What to do |
+| --- | --- |
+| `response.created` | Save `response_id` so you can associate the stream with your UI. |
+| `response.item.added` | Allocate an output slot at `output_index`. More than one item can be active. |
+| `response.text.delta` | Append `delta` to that slot’s visible text. |
+| `response.function_call_arguments.delta` | Accumulate argument text for that slot. Wait for the completed call before parsing it. |
+| `response.item.completed` | Store the complete typed item, including the final function arguments if present. |
+| `response.completed` | Record `stop_reason` and final `usage`. |
+| `error` | Mark the reply incomplete and retain `error.request_id`. |
+
+A disconnect before a terminal event leaves the outcome unknown. Save partial text as a draft if you show it to a user. [Recover from an interrupted request](/router/usage).
+
+## Complete a tool turn
+
+Suppose the app can look up a public shop schedule. Add this tool to a request and ask “What time does Harbor Books open on Saturday?” Choose a model that advertises `tools`.
+
+```json
+{
+  "tools": [{
+    "name": "get_pickup_hours",
+    "description": "Look up the posted pickup hours for the given weekday.",
+    "parameters": {
+      "type": "object",
+      "properties": {"day": {"type": "string", "enum": ["Saturday"]}},
+      "required": ["day"], "additionalProperties": false
+    }
+  }]
+}
+```
+
+The response can contain a `function_call` with `name`, `call_id` and `arguments`. The arguments are a JSON **string**. Validate the name and parsed arguments against your tool definition, look up the hours in your application, then send the original conversation plus the complete function call and its matching result in `input`. An example of the two appended items follows.
+
+```json
+[
+  {"type":"function_call","call_id":"call_example","name":"get_pickup_hours","arguments":"{\"day\":\"Saturday\"}"},
+  {"type":"function_result","call_id":"call_example","result":"{\"opens\":\"10:00\",\"closes\":\"14:00\"}"}
+]
+```
+
+Use the actual `call_id` from the model. Include `max_output_tokens` again and use a fresh request key for the next turn. Repeat for any additional calls, with a limit on the number your app will execute. For tools that change customer data, check the caller’s authorization before taking action.
+
+## Use a Chat Completions client
+
+Set an existing client’s base URL to `https://router.speko.dev/v1`, pass your server key and add an idempotency header per intended generation. The equivalent request on the wire is below. Use `auto` or an explicit `provider/model` from the catalogue.
+
+```bash
+CHAT_ID=$(uuidgen)
+curl --fail-with-body "$SPEKO_ROUTER_URL/v1/chat/completions" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" -H "Idempotency-Key: $CHAT_ID" \
+  --json '{"model":"auto","messages":[{"role":"user","content":"Write a one-line pickup reminder."}],"max_tokens":128}' |
+  jq -r '.choices[0].message.content'
+```
+
+For a streaming Chat Completions client, read `choices[].delta` in the data frames and finish at `[DONE]`. The native endpoint above uses its own named SSE events.

@@ -43,3 +43,35 @@ If verification throws, reject the delivery before acting on it. After verificat
 Place a short call with a subscribed agent, end it and open the endpoint’s delivery log. Check the event name, HTTP status and attempt history. Asynchronous deliveries retry on unsuccessful responses, up to eight automatic attempts. After fixing the receiver, you can queue a redelivery from the log. Your handler should recognize the same event ID.
 
 `call.pre_call` runs before a call starts and waits for your endpoint’s response. Use a separate, fast handler if you need to supply per-call variables. A failed pre-call request can prevent the call from starting.
+
+## Subscribe one agent to report notifications
+
+Set `WEBHOOK_URL` to your HTTPS receiver and `AGENT_ID` to the pickup agent. This creates a workspace-signed, metadata-only endpoint with a single subscription. Use `full` when your application specifically needs the permitted report content delivered to it. [Place a test call](/quickstart/first-api-call).
+
+```bash
+jq -n --arg url "$WEBHOOK_URL" --arg agent "$AGENT_ID" '{
+  name:"Pickup reports", url:$url, events:["call.report"],
+  allAgents:false, agentIds:[$agent],
+  signingSecretSource:"workspace", contentMode:"metadata_only"
+}' | curl --fail-with-body "$SPEKO_BASE_URL/v1/webhooks" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" --json @- --output endpoint.json
+ENDPOINT_ID=$(jq -er '.id' endpoint.json)
+```
+
+A metadata-only endpoint can correlate the session and its outcome without receiving the transcript or summary. When processing a report, match `session_id` to your saved session. For a durable receiver, make `webhook-id` unique in your event store and save the accepted work in the same transaction. If saving fails, return a non-success response so the delivery can retry.
+
+### Diagnose one missing report
+
+Use the `SESSION_ID` from the dial and the `ENDPOINT_ID` above. This read selects only deliveries for that session, endpoint and event.
+
+```bash
+curl --fail-with-body --get "$SPEKO_BASE_URL/v1/webhook-deliveries" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" \
+  --data-urlencode "endpointId=$ENDPOINT_ID" --data-urlencode "sessionId=$SESSION_ID" \
+  --data-urlencode 'event=call.report' |
+  jq '.data[] | {id, eventId, status, httpStatus, canRedeliver}'
+```
+
+An empty result can mean the report is still being prepared. Also check the selected agent and subscription. For a failed delivery, read `GET /v1/webhook-deliveries/{id}` and inspect its attempts. A signature failure commonly points to the wrong signing secret or a body that was parsed and re-serialized before verification.
+
+After fixing the receiver, `POST /v1/webhook-deliveries/{id}/redeliver` queues another attempt when `canRedeliver` is true. Use the delivery’s `id` for that path. The receiver uses `webhook-id` to prevent a second business action if the earlier attempt had already committed.

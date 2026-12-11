@@ -35,3 +35,19 @@ The stream sends server-sent events named `status`, `transcript` and `end`. Save
 A report can become available after the call ends. Until it is ready, the report read can return `404 REPORT_NOT_FOUND`. Subscribe to `call.report` if you want a notification. When a recording is ready, the recording read gives you a temporary playback `url` and `expiresAt`. Request a fresh URL when you need to play it again.
 
 If you see timings without words, check your workspace’s [transcript and recording settings](/privacy). When billing still shows `estimated`, return to the session later for its final cost. [Receive reports by webhook](/webhooks).
+
+### Resume a live view
+
+To watch a session from a terminal, keep the event names, IDs and data together. Run this for a session that is still active. For a reconnect, set `LAST_EVENT_ID` to the most recent SSE `id:` your client processed.
+
+```bash
+curl --no-buffer --fail-with-body "$SPEKO_BASE_URL/v1/sessions/$SESSION_ID/stream" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" -H 'Accept: text/event-stream' \
+  -H "Last-Event-ID: $LAST_EVENT_ID"
+```
+
+On first connection you can omit `Last-Event-ID`. Advance your saved ID after applying the event. Once the call ends, use the session read for its final status and the report endpoint for its outcome. A live `end` event can precede report preparation.
+
+### If a finished call has no report yet
+
+Read `GET /v1/calls/{id}/report` first. For a finished, eligible call, `POST /v1/calls/{id}/report/finalize` lets you check when the report is due. An existing report can be returned immediately. A `202` response includes `session_id`, `status` and `available_at`. Wait until that time before reading again. A `409` for a live call means it needs to finish first. [Receive reports by webhook](/webhooks#diagnose-one-missing-report).

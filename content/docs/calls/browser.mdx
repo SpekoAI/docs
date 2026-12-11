@@ -65,3 +65,28 @@ export async function hangUp(conversation: VoiceConversation) {
 ```
 
 Disable **Talk** while a session is starting or connected. A second `POST /v1/sessions` creates another session. If the user denies microphone access, let them grant permission and initiate a fresh call. If session creation returns `402`, check the workspace’s [balance and spending cap](/billing).
+
+## Show connection state and live captions
+
+When adding captions, pass callbacks alongside the transport fields in `VoiceConversation.create`. For example, put a `<p id="voice-status">` and a `<pre id="voice-transcript">` next to your call button, then use this in place of the create call above.
+
+```ts
+const status = document.querySelector<HTMLParagraphElement>('#voice-status')!;
+const captions = document.querySelector<HTMLPreElement>('#voice-transcript')!;
+
+return VoiceConversation.create({
+  transport, transportToken, transportUrl,
+  onStatusChange(value) { status.textContent = value; },
+  onTranscript(turns) {
+    captions.textContent = turns.map(turn =>
+      (turn.source === 'agent' ? 'Agent: ' : 'You: ') + turn.text
+    ).join('\n');
+  },
+  onDisconnect({ reason }) { status.textContent = 'Call ended (' + reason + ')'; },
+  onError(error) { status.textContent = error.message; },
+});
+```
+
+`onTranscript` supplies the current list, including revisions to a phrase while someone is still speaking. Replace the displayed list on each update to avoid duplicate words. Clear it when a new call starts. Keep the `sessionId` returned by your server if the user needs to find a report later.
+
+If the call button appears to do nothing, check the session request’s HTTP status first. If it succeeded, check microphone permission for that origin and whether the browser could connect to the returned transport URL. For an unanswered phone dial, use the [phone call details](/calls/phone) instead.

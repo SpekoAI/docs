@@ -1,0 +1,70 @@
+---
+title: Score a conversation
+description: Ask a decision model a named question about a transcript or audio clip and read back its answer and confidence.
+---
+
+Use `POST /v1/evaluations` when you already have a transcript or recording and want a typed answer, such as whether a caller asked for store hours or order status. To exercise a configured agent with a simulated caller before deploying it, [run an agent scenario](/agents/testing).
+
+## Find a decision model
+
+Evaluation requests require explicit routing. This command selects a model for a text-based `choice` question. A text model can omit `evaluation_inputs`. Keep the generated `routing` object for the next step.
+
+```bash
+curl --fail-with-body "$SPEKO_ROUTER_URL/v1/models?kind=evaluation" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" |
+  jq -e 'first(.models[] |
+    select((.capabilities.evaluation_question_types // []) | index("choice")) |
+    select((.capabilities.evaluation_inputs // ["text"]) | index("text")) |
+    {mode:"explicit", provider, model:.id})' > evaluation-route.json
+```
+
+If no entry matches, inspect the question types and inputs each model advertises before choosing another question or input. Check `evaluation_limits` for the chosen model when submitting multiple questions or a recording.
+
+## Classify a transcript
+
+The `state` supplies the material to evaluate. Each key in `questions` is chosen by your app and comes back with its answer. Give the evaluator distinct options and include a fallback for inputs that match none of them.
+
+```bash
+jq -n --slurpfile route evaluation-route.json '{
+  routing:$route[0],
+  state:{transcript:"Caller: Is my copy ready to collect?"},
+  questions:{intent:{type:"choice", instructions:"What is the caller asking about?",
+    criteria:{order_status:"Whether a particular order is ready",
+              store_hours:"When the store opens or closes", other:null}}}
+}' > evaluate.json
+EVAL_ID=$(uuidgen)
+curl --fail-with-body "$SPEKO_ROUTER_URL/v1/evaluations" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" -H "Idempotency-Key: $EVAL_ID" \
+  --json @evaluate.json |
+  jq '{model, intent:.answers.intent, usage}'
+```
+
+For this example you would expect `intent.choice` to be `order_status`. Inspect `probabilities` for the alternatives and `confidence` for the selected choice. Decide how your app handles uncertain cases using real, representative examples.
+
+| Question type | How to read the answer |
+| --- | --- |
+| `choice` | `choice` is one of your option keys. `probabilities` uses the same keys. |
+| `score` | `score` can be fractional. Read the returned `legend` against the ordered levels you supplied. |
+| `noul` | `noul` is the probability for a yes/no question. Read this value directly. |
+
+## Evaluate the audio itself
+
+Choose a model whose `evaluation_inputs` includes `audio` and whose `evaluation_question_types` includes your question type. For an audio choice, use plain text instructions and option descriptions supported by the audio model. Send the JSON request as the first multipart part and a WAV containing PCM signed 16-bit little-endian audio as the second. Keep the question text specific to something the clip can actually establish.
+
+```bash
+curl --fail-with-body "$SPEKO_ROUTER_URL/v1/models?kind=evaluation" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" |
+  jq -e 'first(.models[] |
+    select((.capabilities.evaluation_inputs // []) | index("audio")) |
+    select((.capabilities.evaluation_question_types // []) | index("choice"))) |
+    {routing:{mode:"explicit",provider,model:.id},
+     questions:{subject:{type:"choice",instructions:"What is this clip about?",
+       criteria:{pickup:"Collecting a book",other:"Another subject"}}}}' > audio-evaluate.json
+AUDIO_EVAL_ID=$(uuidgen)
+curl --fail-with-body "$SPEKO_ROUTER_URL/v1/evaluations" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" -H "Idempotency-Key: $AUDIO_EVAL_ID" \
+  -F 'request=<audio-evaluate.json;type=application/json' \
+  -F 'audio=@pickup.wav;type=application/octet-stream'
+```
+
+The first command writes `audio-evaluate.json` for a matching audio model. Check its `min_audio_ms`, `max_audio_ms` and `max_audio_bytes` before sending. Both forms return `answers` keyed by your question IDs. [Evaluation request and answer schemas](https://router.speko.dev/openapi.json).

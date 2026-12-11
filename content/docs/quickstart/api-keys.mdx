@@ -46,3 +46,14 @@ A signed-in user creates and revokes workspace API keys. Owner or admin permissi
 ## Replace a key
 
 Create a replacement, update the service that uses it and run the workspace check above. Revoke the old key in **API keys** once the service is using the replacement.
+
+## Use the correct API origin
+
+A server that manages an agent and also transcribes standalone recordings calls two APIs. Set both origins once in that service and keep the base URL free of a trailing `/v1` when using the curl examples here.
+
+| Task | Default origin | First request to try |
+| --- | --- | --- |
+| Create agents, place calls, retrieve reports | `https://api.speko.com` | `GET /v1/organization` |
+| Discover models, transcribe, synthesize or generate text | `https://router.speko.dev` | `GET /v1/models?kind=stt` |
+
+A browser session uses a short-lived transport credential returned by your own server. The workspace API key stays in your server environment. [Start a browser session](/calls/browser) · [Make a Router request](/router).
