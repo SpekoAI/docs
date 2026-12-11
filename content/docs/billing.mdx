@@ -23,3 +23,19 @@ The response includes `balanceUsd`, `currency` and `updatedAt`. `GET /v1/credits
 Open the session to review its duration and usage. A call can include agent time, phone charges and model usage. The session’s `billing.state` is `estimated` while charges are being calculated and `final` once the final amount is available. A field named `costMicroUsd` is in millionths of a US dollar. For example, `250000` micro-USD is `$0.25`.
 
 A `402` with `INSUFFICIENT_CREDITS` means the workspace needs more available funds for the request. `SPENDING_CAP_REACHED` means the monthly cap is blocking it. Check the code before deciding whether to top up or change the cap.
+
+## Match a request to the ledger
+
+For a phone call, save the `sessionId` from the dial. For a Router request, save `Speko-Request-ID` from the response. Each associated ledger entry can identify the operation with `sessionId` or `routerRequestId`. For example, this looks for entries for one call in a page of account activity.
+
+```bash
+curl --fail-with-body --get "$SPEKO_BASE_URL/v1/credits/ledger" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" --data-urlencode 'limit=100' |
+  jq --arg id "$SESSION_ID" '{
+    entries:[.entries[] | select(.sessionId == $id) |
+      {createdAt, kind, metric, amountMicroUsd}],
+    nextCursor
+  }'
+```
+
+Follow `nextCursor` with the same filters for older entries. Compare each entry’s `kind` and signed amount. A top-up and a call charge are different movements. If the call still shows an estimate, return when the session’s billing state is final. For Router timings, request counts and measured units, use the [Router usage guide](/router/usage).

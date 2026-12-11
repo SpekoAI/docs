@@ -25,3 +25,33 @@ session = AgentSession(
 ```
 
 Connect a test participant and say a short sentence. Listen for the spoken response, then open **Gateway → Activity** to find the requests. If the first turn fails, check that the Gateway is running with the credentials configured for this agent and that the required models are available. [Gateway source and integration examples](https://github.com/SpekoAI/gateway).
+
+## Check the connection before a participant joins
+
+Run this in the same Python environment and service that starts your agent. It tests whether the local Gateway is ready within 15 seconds. The integration setup supplies `SPEKO_LOCAL_AUTH_TOKEN` and the shared socket path. If your deployment sets `SPEKO_SOCKET_PATH`, the agent and Gateway must see the socket at that path.
+
+```python
+import asyncio
+from speko_gateway import GatewayClient
+
+async def check_gateway():
+    client = GatewayClient.from_env()
+    try:
+        await client.wait_until_ready(timeout=15)
+        print("Gateway ready")
+    finally:
+        await client.aclose()
+
+asyncio.run(check_gateway())
+```
+
+## Isolate the first failing stage
+
+| What you observe on a test call | What to check |
+| --- | --- |
+| The ready check times out | Check the local token, shared socket path and whether the Gateway has started in the agent environment. |
+| The participant joins but no words are recognized | Check microphone permission and the participant’s audio track, then inspect transcription activity for the call. |
+| The caller’s words appear but there is no reply text | Check the workspace key supplied for the language model and the Router response or error for the turn. |
+| Reply text appears but no audio plays | Check the speech model and voice pairing, then confirm the participant is subscribed to the agent’s audio. |
+
+Use the request ID when comparing a Router response with Activity. Keep the participant’s room and session identifiers with your application’s call record so you can trace which turn failed. [Model selection](/router/models) · [Router usage and errors](/router/usage).

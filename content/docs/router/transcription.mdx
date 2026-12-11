@@ -1,0 +1,62 @@
+---
+title: Transcribe recordings and live audio
+description: Upload a WAV, add speaker labels or word timestamps, and assemble a stable transcript from a live microphone.
+---
+
+Choose the file endpoint when the recording already exists. Choose the streaming endpoint to show captions while someone speaks. You can generate a compatible WAV to try both paths using the [Router quickstart](/router).
+
+## Upload a recording
+
+Set `SPEKO_ROUTER_URL` and `SPEKO_API_KEY` as in the quickstart. Use `pickup.wav` or another WAV containing speech. Send the JSON options in the first multipart part and the actual file bytes in the second. Let curl set the multipart boundary.
+
+```bash
+TRANSCRIPTION_ID=$(uuidgen)
+printf '%s' '{"language":"en","routing":{"mode":"auto"}}' > transcription.json
+curl --fail-with-body "$SPEKO_ROUTER_URL/v1/stt/transcriptions" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" \
+  -H "Idempotency-Key: $TRANSCRIPTION_ID" \
+  -F 'request=<transcription.json;type=application/json' \
+  -F 'audio=@pickup.wav;type=application/octet-stream' \
+  --output transcript.json
+jq '{text, duration_ms: .usage.duration_ms, provider: .route.provider,
+     model: .route.model, segments}' transcript.json
+```
+
+`text` is the recognized speech. `usage.duration_ms` measures audio duration. Each timed segment has `start_ms` and `end_ms` measured from the start of the recording. Use those offsets when turning segments into captions. For an upload limit error, check `batch_audio_limits` on the candidate model. Split a long recording at a natural pause and add each chunk’s start offset back to its timestamps. [Inspect model capabilities](/router/models).
+
+### Ask for speaker labels or a translation
+
+This example requests speaker labels, word timestamps and a Spanish translation of English speech. Check that at least one model supports **all three**. Otherwise request only the features you need. Use a new key for the changed request.
+
+```json
+{
+  "language": "en",
+  "routing": {"mode": "auto"},
+  "options": {
+    "diarization": true,
+    "word_timestamps": true,
+    "translation": {"target_language": "es"}
+  }
+}
+```
+
+Read `segments[].speaker` for labels, `words` for individual timings and `translation` for the translated text. Treat speaker labels as local to this recording. A `capability_unsupported` error tells you that the request requires a capability the selected route cannot supply.
+
+## Stream captions from PCM
+
+Open `wss://router.speko.dev/v1/stt/stream` from your server with the bearer and a fresh `Idempotency-Key` in the upgrade headers. For a microphone producing mono, signed 16-bit little-endian PCM at 16 kHz, send this text frame first.
+
+```json
+{"type":"session.configure","language":"en","routing":{"mode":"auto","objective":"latency"},"audio":{"encoding":"pcm_s16le","sample_rate_hz":16000,"channels":1}}
+```
+
+Wait for `session.ready` before sending microphone samples as binary frames. At this format, 20 milliseconds is 640 bytes. Send raw samples without a WAV header. Capture or convert the audio at the declared rate. A browser’s default `MediaRecorder` may give you a compressed container.
+
+| When you receive… | Update your captions |
+| --- | --- |
+| `transcript.delta` | Replace the provisional text for the current segment. It can change while the speaker continues. |
+| `transcript.final` with text | Append the finalized text to your saved transcript and clear the provisional caption. |
+| `transcript.final` with your `commit_id` | Mark that input boundary as acknowledged, even if the frame has empty text. |
+| `session.closed` | Read the final usage and close the connection. |
+
+At the end of the input, send `{"type":"input.commit"}`. If `session.ready.commit_ids` is `true`, you can send `{"type":"input.commit","commit_id":"turn-1"}` and wait for the matching final acknowledgement. Continue reading while you finish the stream. Send `{"type":"session.close"}` for an orderly shutdown. If the connection drops, keep finalized captions and distinguish them from the last provisional text. [Streaming contract](https://router.speko.dev/asyncapi.json).

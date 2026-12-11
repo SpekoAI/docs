@@ -1,0 +1,56 @@
+---
+title: Connect a realtime speech model
+description: Choose the WebSocket protocol for a live voice conversation or speech translation and exchange the first turn.
+---
+
+A speech-to-speech model receives audio and produces audio on the same connection. Use this when your application manages the conversation and playback. For captions alone, use [streaming transcription](/router/transcription). For an agent that you configure in the Speko dashboard, follow the [browser session guide](/calls/browser).
+
+## Discover the socket and audio format
+
+```bash
+curl --fail-with-body "$SPEKO_ROUTER_URL/v1/models?kind=s2s&path=stream" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" |
+  jq '.models[] | {id, provider, endpoint, protocol, audio_formats, output_audio_formats}'
+```
+
+Read `endpoint` and `protocol` from the **same model row**. Several providers share a URL while using different event shapes. Connect from your server and set `Authorization` and `Idempotency-Key` on the WebSocket upgrade. Use a different key for each new conversation.
+
+| Advertised endpoint | How to start |
+| --- | --- |
+| `/v1/realtime` | Add `?model=<id>`. Wait for `session.created`, then send the chosen protocol’s `session.update` to configure the conversation. |
+| `/v1/live` | Send `session.start` naming the model. Wait for `session.started` before streaming audio. |
+| `/v1/bidi` | Send a `setup` message naming the model. Wait for `setupComplete`. |
+| `/v1/realtime/translations` or `/v1/realtime/translations/qwen` | Add `?model=<id>` and configure the target language for that translation protocol. Audio is translated continuously. |
+
+## Walk through a Gemini Live turn
+
+Choose a catalogue entry with endpoint `/v1/bidi`. Connect to `wss://router.speko.dev/v1/bidi`. In this first text frame, replace `CATALOG_MODEL_ID` with that entry’s bare ID after the `models/` prefix.
+
+```json
+{
+  "setup": {
+    "model": "models/CATALOG_MODEL_ID",
+    "generationConfig": {"responseModalities": ["AUDIO"]},
+    "systemInstruction": {"parts": [{"text":"Answer pickup questions in one sentence."}]}
+  }
+}
+```
+
+For a first test with no microphone, wait for `setupComplete`, then send a **text turn**. The model’s requested response modality is still audio.
+
+```json
+{"clientContent":{"turns":[{"role":"user","parts":[{"text":"Say that the shop opens at ten."}]}],"turnComplete":true}}
+```
+
+Read the server’s `serverContent.modelTurn.parts`. Decode each audio part’s `inlineData.data` from base64, queue the resulting PCM samples in order and play them at 24 kHz, mono. `serverContent.turnComplete` marks completion of the turn. A returned `interrupted` indication is your cue to discard queued playback from the interrupted turn.
+
+To use a microphone, capture 16 kHz mono PCM16 and send chunks as JSON text frames shaped like the following. Here `AAAAAA==` represents only two silent samples. Substitute a base64-encoded chunk of actual speech. When the microphone pauses or the input ends, send the second frame.
+
+```jsonl
+{"realtimeInput":{"audio":{"mimeType":"audio/pcm;rate=16000","data":"AAAAAA=="}}}
+{"realtimeInput":{"audioStreamEnd":true}}
+```
+
+## Understand a dropped connection
+
+Keep the request ID when the Router supplies one, the model ID, the chosen protocol and the last completed turn. An HTTP rejection happens before the WebSocket opens. A failure after opening can be a native provider error or a Router `error` frame carrying `code`, `hint` and `request_id`. Starting a fresh session requires a new key and an application decision about which conversation history to send. [Inspect requests and errors](/router/usage) · [Realtime protocol reference](https://router.speko.dev/asyncapi.json).

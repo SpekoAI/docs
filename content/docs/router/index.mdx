@@ -1,0 +1,53 @@
+---
+title: Speko Router quickstart
+description: Turn a sentence into a playable WAV, transcribe it and find both requests in your workspace.
+---
+
+Speko Router gives your server access to speech and language models with one workspace key. You can use it independently of a voice agent. In this walkthrough you’ll generate a short pickup announcement, listen to it, then send the same audio for transcription.
+
+## Connect your server
+
+Create a workspace key with `speko:execute`, and keep it on the server that calls the Router. Use a funded workspace for generation. The public Router origin is `https://router.speko.dev`. If your workspace specifies a different origin, use the one from its integration page. [Create an API key](/quickstart/api-keys) · [Open Gateway Quickstart](https://platform.speko.com/gateway/integrate).
+
+```bash
+export SPEKO_ROUTER_URL=https://router.speko.dev
+# Read the key without putting it in the shell history.
+read -rsp 'Speko API key: ' SPEKO_API_KEY && echo
+export SPEKO_API_KEY
+```
+
+## Find a model
+
+Check the key and list the English speech models available to it. This read request uses only the bearer header. The examples below let the Router choose a compatible model for each request. [Choose models and capabilities](/router/models).
+
+```bash
+curl --fail-with-body "$SPEKO_ROUTER_URL/v1/models?kind=tts&language=en&path=batch" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" |
+  jq '.models[] | {provider, id, output_audio_formats}'
+```
+
+## Generate speech
+
+Download the Node.js example and save it as `router-round-trip.mjs`. It uses built-in APIs in Node.js 22 or later. Run it in a directory where `pickup.wav` does not already exist. It makes two billable requests. [Download the speech round-trip example](/examples/router-round-trip.mjs).
+
+```bash
+node router-round-trip.mjs pickup.wav
+```
+
+The first request sends a sentence to `POST /v1/tts/speech` and asks for mono 24 kHz, signed 16-bit PCM. The example writes a WAV header followed by the returned samples. Open `pickup.wav` in your audio player. To change the voice, audio settings or text one piece at a time, follow the [speech guide](/router/speech).
+
+## Transcribe an audio file
+
+The example uploads that WAV to `POST /v1/stt/transcriptions`. Look for the recognized text in your terminal, along with the duration in milliseconds. Capitalization and punctuation can vary. Each step prints its own request ID, so you can investigate a transcription failure even when the speech request succeeded. To bring your own recording or capture live captions, use the [transcription guide](/router/transcription).
+
+| Output | What to check |
+| --- | --- |
+| `pickup.wav` | The sentence is audible and plays at a natural speed. |
+| `text` | The transcript conveys the pickup message you heard. |
+| `route` and `usage` | The model and units belong to the transcription request. The speech response reports its own usage in its headers. |
+
+## Generate a text response
+
+For chat, start with an ordinary user message. Choose between the native response API for typed output, tools and streaming events, and the Chat Completions endpoint for an existing compatible client. [Generate text and use tools](/router/language-models).
+
+You can also [connect a realtime speech model](/router/realtime), [score a conversation](/router/evaluations), or [inspect requests, usage and retries](/router/usage). The Router publishes its [HTTP contract](https://router.speko.dev/openapi.json) and [streaming contract](https://router.speko.dev/asyncapi.json).

@@ -11,18 +11,40 @@ Request `GET /v1/sms/capabilities`. Check `sending.enabled`, then pick a number 
 
 A proactive message needs active consent for the recipient and the sender’s campaign, plus a recipient time zone. Record consent under `POST /v1/sms/consents` using your opt-in evidence. A reply within 24 hours of the recipient’s last message has a separate reply window. An opted-out recipient is suppressed.
 
+### Record a real opt-in
+
+Read the sending number and campaign together. Choose a ready row, and set `SENDER_ID` and `CAMPAIGN_ID` from that same row.
+
+```bash
+curl --fail-with-body "$SPEKO_BASE_URL/v1/sms/capabilities" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" |
+  jq '.numbers[] | select(.ready) | {phone_number_id, campaign_id}'
+```
+
+For an actual website opt-in, set `TO_NUMBER` to the recipient who opted in, `OPT_IN_REFERENCE` to your evidence reference and `RECIPIENT_TZ` to their IANA time zone. This request needs `speko:write`. Use the source that describes how you obtained the opt-in.
+
+```bash
+jq -n --arg recipient "$TO_NUMBER" --arg campaign "$CAMPAIGN_ID" \
+  --arg reference "$OPT_IN_REFERENCE" --arg tz "$RECIPIENT_TZ" '{
+    recipient:$recipient, campaign_id:$campaign, source:"webform",
+    proof_reference:$reference, timezone:$tz
+  }' | curl --fail-with-body "$SPEKO_BASE_URL/v1/sms/consents" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" --json @- --output consent.json
+CONSENT_ID=$(jq -er '.id' consent.json)
+```
+
 ## Send a message
 
-Use a `speko:execute` key. Set `SENDER_ID`, `CONSENT_ID` and `TO_NUMBER` to your approved sender, recorded consent and consenting test recipient. This example assumes the recipient’s time zone is `America/New_York`. Use their actual IANA time zone. Generate the ID once for this message.
+Use a `speko:execute` key. Set `SENDER_ID`, `CONSENT_ID` and `TO_NUMBER` to your approved sender, recorded consent and consenting test recipient. Use the same `RECIPIENT_TZ` as the consent record. Generate the ID once for this message.
 
 ```bash
 export SMS_REQUEST_ID=$(uuidgen)
 ```
 
 ```bash
-jq -n --arg sender "$SENDER_ID" --arg to "$TO_NUMBER" --arg consent "$CONSENT_ID" \
+jq -n --arg sender "$SENDER_ID" --arg to "$TO_NUMBER" --arg consent "$CONSENT_ID" --arg tz "$RECIPIENT_TZ" \
   '{from_phone_number_id: $sender, to: $to, consent_id: $consent,
-    recipient_timezone: "America/New_York", text: "Your book is ready for pickup."}' |
+    recipient_timezone: $tz, text: "Your book is ready for pickup."}' |
   curl --fail-with-body "$SPEKO_BASE_URL/v1/sms/messages" \
     -H "Authorization: Bearer $SPEKO_API_KEY" \
     -H "Idempotency-Key: $SMS_REQUEST_ID" --json @-
@@ -31,3 +53,15 @@ jq -n --arg sender "$SENDER_ID" --arg to "$TO_NUMBER" --arg consent "$CONSENT_ID
 `202` means Speko accepted the message. Save its `id` and check `GET /v1/sms/messages/{id}` for delivery. A message accepted outside the sending window can be `scheduled`. If a request times out, reuse its original idempotency key and body.
 
 If the response code is `CONSENT_REQUIRED`, check that the active consent matches this campaign and recipient. For `RECIPIENT_TIMEZONE_REQUIRED`, provide `recipient_timezone`. For `RECIPIENT_SUPPRESSED`, honor the opt-out. Follow delivery changes through the **Messages** inbox or [workspace webhooks](/webhooks).
+
+### Track the accepted message
+
+Save the send response as `message.json` by adding `--output message.json` to the curl command above. Read that same message to see its latest state.
+
+```bash
+MESSAGE_ID=$(jq -er '.id' message.json)
+curl --fail-with-body "$SPEKO_BASE_URL/v1/sms/messages/$MESSAGE_ID" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" | jq '{id, status, effective_send_at, error}'
+```
+
+A `scheduled` or `queued` message can still be canceled. Once submission begins, check the message status or wait for a delivery event before deciding what to do. An uncertain carrier outcome can resolve later. Sending another copy immediately can reach the recipient twice.

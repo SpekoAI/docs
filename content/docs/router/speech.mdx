@@ -1,0 +1,74 @@
+---
+title: Generate and stream speech
+description: Save an announcement as audio, play raw PCM correctly, or synthesize one utterance at a time over a WebSocket.
+---
+
+Use a single HTTP request for a complete line such as “Your book is ready for pickup.” Use the speech socket when your application produces text a few words at a time. Both accept a routing policy, a language and an output audio format. Start with the environment from the [Router quickstart](/router).
+
+## Save a spoken announcement
+
+Keep the idempotency key and request file together while working on this announcement. The command saves the response headers separately from the binary audio. A successful response writes `pickup.pcm`.
+
+```bash
+SPEECH_ID=$(uuidgen)
+cat > speech.json <<'JSON'
+{
+  "input": "Your book is ready for pickup.",
+  "language": "en",
+  "routing": {"mode": "auto"},
+  "audio": {"encoding": "pcm_s16le", "sample_rate_hz": 24000, "channels": 1}
+}
+JSON
+curl --fail --show-error "$SPEKO_ROUTER_URL/v1/tts/speech" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" -H "Idempotency-Key: $SPEECH_ID" \
+  --json @speech.json --dump-header speech.headers --output pickup.pcm
+```
+
+Automatic routing can choose a default voice for the requested language. To reproduce a specific voice, use a provider and model from your catalogue together with a `voice` ID supported by that provider. Check `output_audio_formats` before requesting a particular encoding or sample rate. [Choose a model](/router/models).
+
+### Play the audio
+
+The body contains raw samples. To use a regular audio player, wrap them in a WAV file. This Python example uses the channel count and rate from `speech.json`.
+
+```python
+import wave
+from pathlib import Path
+
+with wave.open("pickup.wav", "wb") as audio:
+    audio.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
+    audio.writeframes(Path("pickup.pcm").read_bytes())
+```
+
+If playback sounds too fast or too slow, compare the player’s sample rate with `audio.sample_rate_hz`. If a decoder rejects the file, check the HTTP status before treating any response bytes as sound. Look in `speech.headers` for `Speko-Request-ID`, `Speko-Model` and `Speko-Usage-Characters`.
+
+## Stream an utterance
+
+Open `wss://router.speko.dev/v1/tts/stream` from a server-side WebSocket client. Supply `Authorization: Bearer …` and a new `Idempotency-Key` in the HTTP upgrade. Send this JSON text frame first.
+
+```json
+{"type":"session.configure","routing":{"mode":"auto","objective":"latency"},"language":"en","audio":{"encoding":"pcm_s16le","sample_rate_hz":24000,"channels":1}}
+```
+
+Wait for `session.ready`, then send each of the following lines as a **separate text frame**. Keep the space at the end of the first fragment to preserve the word boundary.
+
+```jsonl
+{"type":"input.append","text":"Your book is "}
+{"type":"input.append","text":"ready for pickup."}
+{"type":"input.commit"}
+```
+
+1. Read `utterance.started` and its `sequence`. Send **binary** frames from the server to your audio player in arrival order.
+2. If you requested timings and the model supports them, use `utterance.timings` for word or character spans. Associate spans with the same utterance sequence.
+3. On `utterance.done`, finish playback of that utterance. You can append and commit another utterance on the same socket.
+4. Once finished, send `{"type":"session.close"}`. Read `session.closed` for the final usage. A terminal `error` includes a code and request ID. [Handle interruptions and track usage](/router/usage).
+
+### Run the socket example
+
+Download the Node.js example into a directory with the `ws` package. It negotiates the format, streams two text fragments, collects the binary frames for one utterance and writes the completed PCM to standard output. The request ID and usage go to standard error. [Download the streaming speech example](/examples/stream-speech.mjs).
+
+```bash
+pnpm add ws@8
+node stream-speech.mjs > pickup-stream.pcm
+```
+
+Wrap `pickup-stream.pcm` with the WAV example above, or play the samples as they arrive in your own client. The sample rejects an interrupted utterance so a partial recording cannot be mistaken for a complete one.

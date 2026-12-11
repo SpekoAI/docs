@@ -37,3 +37,15 @@ Inspect the HTTP status and the endpoint’s JSON error body. The error code ide
 | `429` | Wait before retrying. Honor `Retry-After` when present. |
 
 When retrying a phone call or SMS send after a timeout, use the original body and idempotency key. For endpoints without an idempotency guarantee, check the resource state before repeating a write. For standalone speech or model generation, use the [Router API](/router).
+
+## Look up a request or response schema
+
+Download the public specification for the origin you are using. Routes in this file use curly-braced path parameters. For example, this prints every documented success and failure response for an outbound dial, then its JSON input schema.
+
+```bash
+curl --fail-with-body "$SPEKO_BASE_URL/v1/openapi.json" --output platform-api.json
+jq '.paths["/v1/sessions/phone"].post.responses | keys' platform-api.json
+jq '.paths["/v1/sessions/phone"].post.requestBody.content["application/json"].schema' platform-api.json
+```
+
+To see how those fields fit together in a working call, follow the [API call walkthrough](/quickstart/first-api-call). For speech, text generation or a model WebSocket, use the Router’s separate [HTTP reference](https://router.speko.dev/openapi.json) and [WebSocket reference](https://router.speko.dev/asyncapi.json).

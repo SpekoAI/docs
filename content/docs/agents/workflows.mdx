@@ -17,3 +17,30 @@ Use a workflow when an agent needs to ask questions in order, collect a value be
 Read `GET /v1/agents/{id}/graph` with `speko:read`. The response includes `graph` and `base`, which identifies the revision you opened. To save a change, send the updated `graph` and the **same** `base` to `PUT /v1/agents/{id}/graph` with `speko:write`.
 
 A save creates or updates the draft. If someone else saved or published while you were editing, read the latest graph and reapply your change. You can inspect earlier revisions with `GET /v1/agents/{id}/graph/revisions`, and a completed session’s steps with `GET /v1/sessions/{id}/workflow-path`. [Publish a draft](/agents#publish-or-roll-back).
+
+### Save an edit without overwriting another draft
+
+For an existing editable graph, keep the entire read response as `graph-read.json`. Put only its `graph` object into `graph-edit.json` and make the change there. For instance, update the pickup instructions in an existing message step and preserve its node ID and edges.
+
+```bash
+curl --fail-with-body "$SPEKO_BASE_URL/v1/agents/$AGENT_ID/graph" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" --output graph-read.json
+jq -e 'select(.editable) | .graph // empty' graph-read.json > graph-edit.json
+```
+
+After editing, build a request from the revised graph and the original revision information. Read the save response before starting a test call against the draft.
+
+```bash
+jq -n --slurpfile original graph-read.json --slurpfile edited graph-edit.json \
+  '{base:$original[0].base,graph:$edited[0]}' > graph-save.json
+curl --fail-with-body -X PUT "$SPEKO_BASE_URL/v1/agents/$AGENT_ID/graph" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" --json @graph-save.json
+```
+
+If there is a revision conflict, compare a fresh read with your original before applying the edit again. To inspect a run, use the test call’s session ID. Compare `steps` in the returned order with the branches you expected the caller to visit.
+
+```bash
+curl --fail-with-body "$SPEKO_BASE_URL/v1/sessions/$SESSION_ID/workflow-path" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" |
+  jq '{agentId, agentVersion, steps}'
+```

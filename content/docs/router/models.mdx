@@ -1,0 +1,52 @@
+---
+title: Choose a model and routing policy
+description: Find a model for a language, audio format and capability, then choose automatic routing or a specific provider and model.
+---
+
+Start with the job your application needs to do. A transcription model may accept your recording but lack speaker labels. A speech model may stream audio but provide timing only for words. Query the catalogue with the same workspace key you’ll use for the request.
+
+## Find eligible models
+
+This example finds English streaming speech models and shows which ones can return word timings for a caption alongside synthesized audio. An empty array means this query found no matching models.
+
+```bash
+curl --fail-with-body -G "$SPEKO_ROUTER_URL/v1/models" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" \
+  --data-urlencode kind=tts --data-urlencode language=en \
+  --data-urlencode path=stream --data-urlencode objective=latency |
+  jq '[.models[] | select(.capabilities.word_timings) |
+       {provider, id, output_audio_formats}]'
+```
+
+| Filter | How to choose it |
+| --- | --- |
+| `kind` | Use `stt` for transcription, `tts` for synthesis, `llm` for language models `s2s` for live speech-to-speech or `evaluation` for scoring. |
+| `language` | Use the language to rank models for your task. Check language support when you make the request. |
+| `path` | Use `batch` for a complete request, `stream` for live output or `all` to inspect both. |
+| `objective` | Choose `latency`, `quality`, `cost` or `balanced` according to what matters for this task. |
+
+For speech input, inspect `audio_formats` and any `batch_audio_limits`. For speech output, inspect `output_audio_formats`. Check the encoding, channel count and supported sample rates together. For a language model, check `capabilities.tools` or `capabilities.structured_output` when your application depends on them. For live models, keep the `endpoint` and `protocol` beside the model ID.
+
+## Let the Router choose
+
+Set `routing` on the operation. Automatic selection considers the requested features and the routing objective. This example prioritizes time to first output for an interactive request.
+
+```json
+{"routing":{"mode":"auto","objective":"latency"}}
+```
+
+Use `allow_providers` to limit automatic selection to provider IDs from the catalogue, or `deny_providers` to exclude providers. A short allowlist can leave no model that meets your language, format and capability requirements. If that happens, review the filters individually.
+
+## Pin a model you have tested
+
+Take `provider` and `id` from the **same catalogue entry**. For a batch transcription, this command creates a JSON request that can be sent as the multipart `request` field. It exits with a failure if the query found no model.
+
+```bash
+curl --fail-with-body "$SPEKO_ROUTER_URL/v1/models?kind=stt&language=en&path=batch" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" |
+  jq -e '.models[0] | select(. != null) |
+         {language:"en", routing:{mode:"explicit", provider:.provider, model:.id}}' \
+  > transcription.json
+```
+
+With explicit routing your app chooses the provider and model. Use the bare `id` as `routing.model` and omit automatic objectives and provider lists. Check the returned `route` or speech response headers to record which model actually served the request. [Send the transcription](/router/transcription) · [Inspect Router usage](/router/usage).

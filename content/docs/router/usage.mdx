@@ -1,0 +1,63 @@
+---
+title: Inspect Router usage and recover from errors
+description: Trace an individual request from its response to Activity and billing, interpret usage units and decide when a retry is safe.
+---
+
+Open **Gateway → Usage** to see Router requests for the selected workspace and time window. To inspect one request, use **Gateway → Activity**. A speech-to-transcript round trip creates two requests. Keep the ID from each, even when both are part of one user interaction. [Open Router Usage](https://platform.speko.com/gateway/usage) · [Open Activity](https://platform.speko.com/gateway/activity).
+
+## Trace an individual request
+
+1. Save the `Speko-Request-ID` HTTP response header, the time and the operation. For speech, `Speko-Provider`, `Speko-Model` and `Speko-Region` are also in the headers. For a JSON generation response, look in `route`. A streaming STT or TTS connection gives you the request ID in `session.ready`.
+2. In **Activity**, find the request in the same workspace and time range. Inspect its outcome and attempts. A request that needed a second provider can still have succeeded for your user.
+3. Use **Usage** to see whether a slow or failed request was isolated. First-byte p50 is the median time from dispatch to the provider’s first output. Compare p95 for the slower end of the traffic. Your client also experiences network and playback time. An empty window has no latency sample.
+
+| Operation | Where to read consumption | Unit |
+| --- | --- | --- |
+| Batch speech | `Speko-Usage-Characters` header | Input characters |
+| Batch transcription | `usage.duration_ms` | Milliseconds of audio |
+| Language model | `usage.input_tokens` and `usage.output_tokens` | Tokens, with separate cache and reasoning fields when reported |
+| Streaming speech or transcription | `usage.updated` and the terminal `session.closed.usage` | Characters or milliseconds for the session |
+
+### Find the corresponding charge
+
+Use the platform API with a billing-authorized key when you need the actual credit movement. Set `REQUEST_ID` to the Router’s returned ID. Run this command against `SPEKO_BASE_URL`, the **platform** API origin.
+
+```bash
+curl --fail-with-body "$SPEKO_BASE_URL/v1/credits/ledger?limit=100" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" |
+  jq --arg id "$REQUEST_ID" '{
+    matches:[.entries[] | select(.routerRequestId == $id) |
+             {createdAt, kind, amountMicroUsd, metric}],
+    nextCursor
+  }'
+```
+
+A matching entry reports an amount in millionths of a US dollar. If `nextCursor` is present, pass it as the `cursor` query parameter to continue through older entries. An empty first page of matches is inconclusive. Some entries are unrelated to a Router request, and a recent request can precede its charge. [Workspace billing and rates](/billing).
+
+## Retry the same operation
+
+Generate an `Idempotency-Key` **before** sending a POST or opening a socket. Keep the key and the original request bytes together. A support request ID identifies the server’s request. Your idempotency key identifies the operation you intended to start.
+
+| Situation | What to do |
+| --- | --- |
+| Connection drops before you receive headers | Retry the same intent with the same key and exact body. For multipart, preserve each part’s bytes and order. The generated boundary may change. |
+| `409 request_in_progress` | The original is still running. Allow it to finish before retrying. Avoid starting parallel duplicates. |
+| `409 request_already_started` | The operation may have produced output. Look up the request. If the caller wants a fresh result, start a new operation with a new key and account for another possible charge. |
+| `409 idempotency_conflict` | The key already belongs to different input. Restore the original bytes to retry it, or use a new key for the changed operation. |
+| SSE or WebSocket ends after partial output | Keep the last complete item or turn. Record the error and tell the caller what completed before offering to start again. |
+
+## Act on the error code
+
+HTTP errors return an `error` object with `code`, `message`, `hint`, `retryable` and `request_id`. Streaming failures can arrive as a terminal event after the HTTP handshake has succeeded.
+
+| Code | Action |
+| --- | --- |
+| `authentication_failed` (401) | Check the bearer key and workspace, including whether the key was revoked. |
+| `insufficient_credit` or `spending_cap_reached` (402) | Check available credit or the workspace cap, respectively, before repeating the request. |
+| `capability_unsupported` (400) | Compare the language, format and features with the selected catalogue entry. Change the request under a new key. |
+| `payload_too_large` (413) or `unsupported_media` (415) | Check the selected model’s file limits. Verify actual encoding, file container and multipart field order. |
+| `rate_limited` or `concurrency_exhausted` (429) | Slow request creation or wait for an active request to finish. Honor `Retry-After` if supplied. |
+| `provider_unavailable` (503) | Check the hint and retryability. Wait briefly or choose a different supported routing policy for a fresh operation. |
+| `budget_exhausted` or `lease_expired` during a stream | End playback or transcription cleanly. Keep completed output and check usage before beginning a new session. |
+
+For a support inquiry, share the request ID, time, operation and error code. Keep API keys, recordings and customer prompts out of the report.

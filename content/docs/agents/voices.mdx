@@ -16,3 +16,24 @@ Open the agent’s voice settings and select the voice that worked best. The pic
 `GET /v1/voices` lists providers and voices available to the workspace. `POST /v1/voices/preview` accepts `provider`, `voice`, `language` and `text` and needs `speko:execute`. Use the provider and voice ID from the catalog and keep the preview line to 300 characters or fewer. The preview returns audio.
 
 If you switch speech models later, check that your chosen voice is still available and preview it again. To generate audio for your own application, use the [speech API](/router#generate-speech).
+
+### Preview a catalogue entry from your server
+
+This command lists the voice’s provider ID, voice ID and compatible models. Pick a voice appropriate for your language and set `VOICE_PROVIDER` and `VOICE_ID` from the same row. Use a model listed for that voice if you want to test a particular combination.
+
+```bash
+curl --fail-with-body "$SPEKO_BASE_URL/v1/voices" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" |
+  jq '.voices[] | {provider:.vendor, voice:.id, name, language, models}'
+```
+
+```bash
+jq -n --arg provider "$VOICE_PROVIDER" --arg voice "$VOICE_ID" '{
+  provider:$provider, voice:$voice, language:"en",
+  text:"We will keep order forty-two until Saturday at two."
+}' | curl --fail --show-error "$SPEKO_BASE_URL/v1/voices/preview" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" --json @- \
+  --dump-header preview.headers --output preview.pcm
+```
+
+Check the `rate` in the `Content-Type: audio/pcm` response header. The preview is 16-bit mono PCM. Wrap the file in a WAV at the returned rate using the [playback example](/router/speech#play-the-audio). Then test the chosen voice with the agent’s actual greeting and language before publishing.

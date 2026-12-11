@@ -25,3 +25,24 @@ For an inbound test, call the business from WhatsApp. For an outbound test, the 
 ```
 
 Replace `agentId` with your published agent’s ID, `from` with the connected business number and `to` with your consenting test recipient. A `whatsapp_call_permission_required` end reason means the recipient still needs to approve calls. `whatsapp_outbound_unavailable` means business-initiated calls are unavailable for that number’s country.
+
+## Trace the number to its call
+
+The Meta phone number ID identifies the business number at Meta. The Speko number `id` is the one you use to read or change its assigned agent. List the connected numbers with a workspace read key and compare both IDs before changing an assignment.
+
+```bash
+curl --fail-with-body "$SPEKO_BASE_URL/v1/whatsapp/numbers" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" |
+  jq '.data[] | {id, phoneNumberId, e164, agentId, status, callingStatus, callingStatusCheckedAt}'
+```
+
+A `staged` number is still being connected. Wait for `active`, check the calling status and confirm that `agentId` points to the agent you want a caller to hear. To inspect an outbound attempt, keep the `callId` and `sessionId` from the dial exactly as for a phone call. This read finds WhatsApp sessions for that agent.
+
+```bash
+curl --fail-with-body --get "$SPEKO_BASE_URL/v1/sessions" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" \
+  --data-urlencode "agent=$AGENT_ID" --data-urlencode 'channel=whatsapp' |
+  jq '{entries, nextCursor}'
+```
+
+If the number is active but a business-initiated call fails, inspect its end reason before dialing again. An inbound call arriving at the wrong agent points to the number assignment. An outbound permission refusal needs action by the recipient. [Inspect the call and report](/calls/sessions).

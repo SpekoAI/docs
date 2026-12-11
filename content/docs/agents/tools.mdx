@@ -24,3 +24,36 @@ curl --fail-with-body \
 ```
 
 If a tool is missing, check that it is attached to the right agent, repair any requested credentials and refresh the MCP connection if its tool list has changed. For knowledge search, first add a [ready document](/agents/knowledge).
+
+## Register and exercise a lookup tool
+
+Suppose your service can look up a reservation by order number. Set `TOOL_URL` to the HTTPS lookup endpoint you control. Set `TOOL_SECRET` to the signing secret shared with that receiver. Use a write-authorized platform key and the agent’s ID.
+
+```bash
+jq -n --arg url "$TOOL_URL" --arg secret "$TOOL_SECRET" '{
+  name:"lookup_reservation",
+  description:"Look up pickup status after the caller gives an order number.",
+  parameters:{type:"object", properties:{order_number:{type:"string"}},
+              required:["order_number"], additionalProperties:false},
+  source:{kind:"webhook", url:$url, method:"POST", secret:$secret, responseMode:"sync"},
+  simulation:{mode:"mock",response:{status:"ready",hold_days:7}}
+}' | curl --fail-with-body "$SPEKO_BASE_URL/v1/agents/$AGENT_ID/tools" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" --json @- |
+  jq '{id, name}'
+```
+
+With the default body, your lookup endpoint receives a signed JSON request shaped like this. The identifiers are examples.
+
+```json
+{
+  "tool": "lookup_reservation",
+  "args": {"order_number": "A0042"},
+  "idempotency_key": "example-invocation",
+  "session_id": "example-session",
+  "tool_call_id": "example-tool-call"
+}
+```
+
+Verify the delivery using the **tool’s signing secret** and original body. Validate the order number and enforce any identity check your order system requires. Return a short JSON result, for example `{"status":"ready","hold_days":7}`, so the agent can answer during the same turn. A synchronous tool should finish within its configured timeout. Use an asynchronous tool for work where a caller only needs an immediate acknowledgement.
+
+Start with a simulation and ask “Is A0042 ready?” Inspect the tool arguments and its mock response. Try again without an order number. The agent should ask for it before invoking the tool. Then make a new test call against the real endpoint using a test order and inspect the [session’s tool-call timeline](/calls/sessions).

@@ -26,3 +26,28 @@ Use a server key with `speko:write` to register and finalize the file. Let your 
 4. Send `POST /v1/knowledge-bases/{kbId}/documents/{docId}/finalize`. Poll `GET /v1/knowledge-bases/{kbId}/documents/{docId}` until `status` is `ready` or `failed`.
 
 A `pending` or `processing` document cannot answer questions yet. If processing fails, check that the file is valid UTF-8 text and that its bytes match the type and size you registered.
+
+## Run a complete upload
+
+Save the policy above as `pickup-policy.md` and download the Node.js example. It uses built-in APIs in Node.js 22 or later. Set `SPEKO_BASE_URL`, `SPEKO_API_KEY` and `AGENT_ID` to the workspace and agent that should receive the document. The key needs read and write scopes. [Download the knowledge uploader](/examples/upload-knowledge.mjs).
+
+```bash
+node upload-knowledge.mjs pickup-policy.md
+```
+
+The script ensures the **Default** base exists, registers the document, uploads the exact bytes, finalizes it and waits up to two minutes for ingestion. It prints the document ID and status URL before starting the upload. A ready document reports its chunk count.
+
+| What you see | What to do |
+| --- | --- |
+| Upload URL expired or returned `403` | Check the declared content type and byte count, then register a fresh upload if the URL has expired. Send all returned upload headers with the original bytes. |
+| Upload finished but the document stays `pending` | Finalize that document ID. If the finalize response was lost, it is safe to repeat the finalize request. |
+| Script stopped waiting while `processing` | Read the printed status URL with your platform key. The upload can finish after the script exits. |
+| `failed` | Read `errorMessage`. Fix the source file before uploading a replacement. |
+| `ready` but the caller gets a generic answer | Start a new test call with the same agent, ask about the seven-day hold, then inspect whether the search ran and which passages it returned. |
+
+To investigate a particular conversation, use the `SESSION_ID` returned when you started it. The response can include the query and matching passages when the workspace retains them.
+
+```bash
+curl --fail-with-body "$SPEKO_BASE_URL/v1/sessions/$SESSION_ID/tool-calls" \
+  -H "Authorization: Bearer $SPEKO_API_KEY" | jq .
+```

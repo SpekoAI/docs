@@ -1,19 +1,22 @@
 ---
 title: Speko documentation
-description: Build a voice agent that can answer questions in a browser or on the phone.
+description: Use the Router for speech and language models, or build a voice agent that answers in a browser or on the phone.
 ---
 
-Start with a test conversation in the dashboard. You can change what the agent says, give it documents to consult, and connect it to your app when you like how it responds.
-
 <Cards>
-  <Card title="Make your first call" href="/quickstart">Create an agent, speak to it and find the transcript.</Card>
-  <Card title="Connect your app" href="/calls/browser">Let a signed-in user talk to your agent in their browser.</Card>
-  <Card title="Use a phone number" href="/calls/phone">Assign a number to an agent or place an outbound call.</Card>
-  <Card title="Call the API" href="/quickstart/api-keys">Create a workspace key and make your first request.</Card>
+  <Card title="Use the Speko Router" href="/router">Generate playable audio, transcribe it and inspect both requests. Bring your own app and a workspace API key.</Card>
+  <Card title="Make your first agent call" href="/quickstart">Create a voice agent in the dashboard, speak to it and listen back to the result.</Card>
+  <Card title="Place a call from your server" href="/quickstart/first-api-call">Create a pickup assistant, dial your test phone and retrieve the report for that call.</Card>
+  <Card title="Embed a voice agent" href="/calls/browser">Issue a browser session from your server and connect the signed-in caller’s microphone.</Card>
 </Cards>
 
-## After your first call
+## What are you building?
 
-- Give the agent reliable answers about your product. [Add a knowledge base](/agents/knowledge).
-- Check how a new version handles a difficult conversation. [Test an agent](/agents/testing).
-- Send a completed call report to your app. [Receive webhook events](/webhooks).
+| If you want to… | Start here |
+| --- | --- |
+| Caption a recording or show live captions | [Transcribe audio](/router/transcription) |
+| Stream a model’s reply or extract typed fields | [Generate text and structured output](/router/language-models) |
+| Look up which model ran and how much it used | [Inspect Router usage](/router/usage) |
+| Answer calls using your own reference material | [Upload a knowledge document](/agents/knowledge) |
+| Read a report when a call finishes | [Receive a signed webhook](/webhooks) |
+| Check agent behavior before publishing a change | [Run an agent scenario](/agents/testing) |
