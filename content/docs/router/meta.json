@@ -1,0 +1,5 @@
+{
+  "title": "Speko Router",
+  "defaultOpen": true,
+  "pages": ["index", "models", "speech", "transcription", "language-models", "realtime", "evaluations", "usage"]
+}
