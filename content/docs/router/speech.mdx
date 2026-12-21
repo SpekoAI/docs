@@ -44,7 +44,7 @@ If playback sounds too fast or too slow, compare the player’s sample rate with
 
 ## Stream an utterance
 
-Open `wss://router.speko.dev/v1/tts/stream` from a server-side WebSocket client. Supply `Authorization: Bearer …` and a new `Idempotency-Key` in the HTTP upgrade. Send this JSON text frame first.
+Open `wss://router.speko.com/v1/tts/stream` from a server-side WebSocket client. Supply `Authorization: Bearer …` and a new `Idempotency-Key` in the HTTP upgrade. Send this JSON text frame first.
 
 ```json
 {"type":"session.configure","routing":{"mode":"auto","objective":"latency"},"language":"en","audio":{"encoding":"pcm_s16le","sample_rate_hz":24000,"channels":1}}

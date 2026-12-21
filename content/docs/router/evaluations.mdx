@@ -67,4 +67,4 @@ curl --fail-with-body "$SPEKO_ROUTER_URL/v1/evaluations" \
   -F 'audio=@pickup.wav;type=application/octet-stream'
 ```
 
-The first command writes `audio-evaluate.json` for a matching audio model. Check its `min_audio_ms`, `max_audio_ms` and `max_audio_bytes` before sending. Both forms return `answers` keyed by your question IDs. [Evaluation request and answer schemas](https://router.speko.dev/openapi.json).
+The first command writes `audio-evaluate.json` for a matching audio model. Check its `min_audio_ms`, `max_audio_ms` and `max_audio_bytes` before sending. Both forms return `answers` keyed by your question IDs. [Evaluation request and answer schemas](https://router.speko.com/openapi.json).

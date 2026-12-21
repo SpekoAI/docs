@@ -3,7 +3,7 @@ import WebSocket from 'ws';
 
 const key = process.env.SPEKO_API_KEY;
 if (!key) throw new Error('Set SPEKO_API_KEY before opening a stream.');
-const url = new URL('/v1/tts/stream', process.env.SPEKO_ROUTER_URL || 'https://router.speko.dev');
+const url = new URL('/v1/tts/stream', process.env.SPEKO_ROUTER_URL || 'https://router.speko.com');
 url.protocol = url.protocol === 'http:' ? 'ws:' : 'wss:';
 const audio = { encoding: 'pcm_s16le', sample_rate_hz: 24000, channels: 1 };
 
