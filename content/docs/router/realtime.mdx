@@ -25,7 +25,7 @@ Read `endpoint` and `protocol` from the **same model row**. Several providers sh
 
 ## Walk through a Gemini Live turn
 
-Choose a catalogue entry with endpoint `/v1/bidi`. Connect to `wss://router.speko.dev/v1/bidi`. In this first text frame, replace `CATALOG_MODEL_ID` with that entry’s bare ID after the `models/` prefix.
+Choose a catalogue entry with endpoint `/v1/bidi`. Connect to `wss://router.speko.com/v1/bidi`. In this first text frame, replace `CATALOG_MODEL_ID` with that entry’s bare ID after the `models/` prefix.
 
 ```json
 {
@@ -54,4 +54,4 @@ To use a microphone, capture 16 kHz mono PCM16 and send chunks as JSON text fram
 
 ## Understand a dropped connection
 
-Keep the request ID when the Router supplies one, the model ID, the chosen protocol and the last completed turn. An HTTP rejection happens before the WebSocket opens. A failure after opening can be a native provider error or a Router `error` frame carrying `code`, `hint` and `request_id`. Starting a fresh session requires a new key and an application decision about which conversation history to send. [Inspect requests and errors](/router/usage) · [Realtime protocol reference](https://router.speko.dev/asyncapi.json).
+Keep the request ID when the Router supplies one, the model ID, the chosen protocol and the last completed turn. An HTTP rejection happens before the WebSocket opens. A failure after opening can be a native provider error or a Router `error` frame carrying `code`, `hint` and `request_id`. Starting a fresh session requires a new key and an application decision about which conversation history to send. [Inspect requests and errors](/router/usage) · [Realtime protocol reference](https://router.speko.com/asyncapi.json).

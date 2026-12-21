@@ -55,6 +55,8 @@ A server that manages an agent and also transcribes standalone recordings calls 
 | Task | Default origin | First request to try |
 | --- | --- | --- |
 | Create agents, place calls, retrieve reports | `https://api.speko.com` | `GET /v1/organization` |
-| Discover models, transcribe, synthesize or generate text | `https://router.speko.dev` | `GET /v1/models?kind=stt` |
+| Discover models, transcribe, synthesize or generate text | `https://router.speko.com` | `GET /v1/models?kind=stt` |
+
+For a workspace still on the legacy platform, keep your existing endpoints, including `https://router.speko.dev`. Never retry a rejected key against a different host.
 
 A browser session uses a short-lived transport credential returned by your own server. The workspace API key stays in your server environment. [Start a browser session](/calls/browser) · [Make a Router request](/router).

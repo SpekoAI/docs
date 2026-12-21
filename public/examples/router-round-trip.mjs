@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { open, unlink } from 'node:fs/promises';
 
-const origin = process.env.SPEKO_ROUTER_URL || 'https://router.speko.dev';
+const origin = process.env.SPEKO_ROUTER_URL || 'https://router.speko.com';
 const key = process.env.SPEKO_API_KEY;
 if (!key) throw new Error('Set SPEKO_API_KEY to a server-side execution key.');
 const filename = process.argv[2] || 'pickup.wav';

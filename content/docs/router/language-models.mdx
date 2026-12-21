@@ -101,7 +101,18 @@ Use the actual `call_id` from the model. Include `max_output_tokens` again and u
 
 ## Use a Chat Completions client
 
-Set an existing client’s base URL to `https://router.speko.dev/v1`, pass your server key and add an idempotency header per intended generation. The equivalent request on the wire is below. Use `auto` or an explicit `provider/model` from the catalogue.
+For a compatible SDK, set the Router origin on a separate client. Keep your workspace management client on the platform API.
+
+```typescript
+import OpenAI from "openai";
+
+const router = new OpenAI({
+  apiKey: process.env.SPEKO_API_KEY,
+  baseURL: "https://router.speko.com/v1",
+});
+```
+
+Set an existing client’s base URL to `https://router.speko.com/v1`, pass your server key and add an idempotency header per intended generation. The equivalent request on the wire is below. Use `auto` or an explicit `provider/model` from the catalogue.
 
 ```bash
 CHAT_ID=$(uuidgen)

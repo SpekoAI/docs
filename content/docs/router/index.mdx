@@ -7,10 +7,10 @@ Speko Router gives your server access to speech and language models with one wor
 
 ## Connect your server
 
-Create a workspace key with `speko:execute`, and keep it on the server that calls the Router. Use a funded workspace for generation. The public Router origin is `https://router.speko.dev`. If your workspace specifies a different origin, use the one from its integration page. [Create an API key](/quickstart/api-keys) · [Open Gateway Quickstart](https://platform.speko.com/gateway/integrate).
+Create a workspace key with `speko:execute`, and keep it on the server that calls the Router. Use a funded workspace for generation. The public Router origin is `https://router.speko.com`. If you still sign in at `platform.speko.ai`, keep using `https://router.speko.dev` until your workspace moves. Use only the origin for your workspace. [Create an API key](/quickstart/api-keys) · [Open Gateway Quickstart](https://platform.speko.com/gateway/integrate).
 
 ```bash
-export SPEKO_ROUTER_URL=https://router.speko.dev
+export SPEKO_ROUTER_URL=https://router.speko.com
 # Read the key without putting it in the shell history.
 read -rsp 'Speko API key: ' SPEKO_API_KEY && echo
 export SPEKO_API_KEY
@@ -25,6 +25,8 @@ curl --fail-with-body "$SPEKO_ROUTER_URL/v1/models?kind=tts&language=en&path=bat
   -H "Authorization: Bearer $SPEKO_API_KEY" |
   jq '.models[] | {provider, id, output_audio_formats}'
 ```
+
+A `401 authentication_failed` can mean that the key and the Router belong to different platforms. Check the workspace and origin before rotating the key. Never send support your key.
 
 ## Generate speech
 
@@ -50,4 +52,4 @@ The example uploads that WAV to `POST /v1/stt/transcriptions`. Look for the reco
 
 For chat, start with an ordinary user message. Choose between the native response API for typed output, tools and streaming events, and the Chat Completions endpoint for an existing compatible client. [Generate text and use tools](/router/language-models).
 
-You can also [connect a realtime speech model](/router/realtime), [score a conversation](/router/evaluations), or [inspect requests, usage and retries](/router/usage). The Router publishes its [HTTP contract](https://router.speko.dev/openapi.json) and [streaming contract](https://router.speko.dev/asyncapi.json).
+You can also [connect a realtime speech model](/router/realtime), [score a conversation](/router/evaluations), or [inspect requests, usage and retries](/router/usage). The Router publishes its [HTTP contract](https://router.speko.com/openapi.json) and [streaming contract](https://router.speko.com/asyncapi.json).

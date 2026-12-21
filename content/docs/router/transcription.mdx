@@ -45,7 +45,7 @@ Read `segments[].speaker` for labels, `words` for individual timings and `transl
 
 ## Stream captions from PCM
 
-Open `wss://router.speko.dev/v1/stt/stream` from your server with the bearer and a fresh `Idempotency-Key` in the upgrade headers. For a microphone producing mono, signed 16-bit little-endian PCM at 16 kHz, send this text frame first.
+Open `wss://router.speko.com/v1/stt/stream` from your server with the bearer and a fresh `Idempotency-Key` in the upgrade headers. For a microphone producing mono, signed 16-bit little-endian PCM at 16 kHz, send this text frame first.
 
 ```json
 {"type":"session.configure","language":"en","routing":{"mode":"auto","objective":"latency"},"audio":{"encoding":"pcm_s16le","sample_rate_hz":16000,"channels":1}}
@@ -60,4 +60,4 @@ Wait for `session.ready` before sending microphone samples as binary frames. At 
 | `transcript.final` with your `commit_id` | Mark that input boundary as acknowledged, even if the frame has empty text. |
 | `session.closed` | Read the final usage and close the connection. |
 
-At the end of the input, send `{"type":"input.commit"}`. If `session.ready.commit_ids` is `true`, you can send `{"type":"input.commit","commit_id":"turn-1"}` and wait for the matching final acknowledgement. Continue reading while you finish the stream. Send `{"type":"session.close"}` for an orderly shutdown. If the connection drops, keep finalized captions and distinguish them from the last provisional text. [Streaming contract](https://router.speko.dev/asyncapi.json).
+At the end of the input, send `{"type":"input.commit"}`. If `session.ready.commit_ids` is `true`, you can send `{"type":"input.commit","commit_id":"turn-1"}` and wait for the matching final acknowledgement. Continue reading while you finish the stream. Send `{"type":"session.close"}` for an orderly shutdown. If the connection drops, keep finalized captions and distinguish them from the last provisional text. [Streaming contract](https://router.speko.com/asyncapi.json).
